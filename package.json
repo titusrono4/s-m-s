@@ -3,8 +3,10 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "dev:api": "npm --prefix backend run start:dev",
-    "dev:ui": "npm --prefix frontend run start"
+    "dev:api": "npm --prefix sms-api run start:dev",
+    "dev:ui": "npm --prefix sms-ui run start",
+    "start:api": "npm --prefix sms-api run start",
+    "start:ui": "npm --prefix sms-ui run start"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.27",
