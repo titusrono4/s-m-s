@@ -48,6 +48,9 @@ export class UsersComponent implements OnInit {
   roles = ['user', 'teacher', 'admin', 'super_admin'];
   form = { username: '', email: '', phone_no: '', role: 'user' };
 
+  // Active user session IDs
+  activeUserIds = new Set<string>();
+
   constructor(
     private userService: UserService,
     private themeService: ThemeService,
@@ -57,6 +60,18 @@ export class UsersComponent implements OnInit {
   ngOnInit() {
     this.themeService.darkMode$.subscribe((d: boolean) => (this.darkMode = d));
     this.loadUsers();
+    this.loadActiveUserIds();
+  }
+
+  loadActiveUserIds() {
+    this.userService.getActiveUserIds().subscribe({
+      next: (ids: string[]) => this.activeUserIds = new Set(ids),
+      error: () => this.activeUserIds = new Set(),
+    });
+  }
+
+  isUserActive(user: any): boolean {
+    return user && user._id && this.activeUserIds.has(user._id);
   }
 
   loadUsers() {

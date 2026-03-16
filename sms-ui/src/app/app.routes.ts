@@ -52,6 +52,13 @@ export const routes: Routes = [
       { path: 'organizations', component: OrganizationsComponent },
       { path: 'branches', component: BranchesComponent },
       { path: 'reports', component: ReportsComponent },
+
+      // Admin system modules
+      { path: 'audit-logs', loadComponent: () => import('./admin/audit-logs/audit-logs.component').then(m => m.AuditLogsComponent) },
+      { path: 'system-settings', loadComponent: () => import('./admin/system-settings/system-settings.component').then(m => m.SystemSettingsComponent) },
+      { path: 'maintenance', loadComponent: () => import('./admin/maintenance/maintenance.component').then(m => m.MaintenanceComponent) },
+      { path: 'notifications', loadComponent: () => import('./admin/notifications/notifications.component').then(m => m.NotificationsComponent) },
+      { path: 'backup', loadComponent: () => import('./admin/backup/backup.component').then(m => m.BackupComponent) },
     ],
   },
 

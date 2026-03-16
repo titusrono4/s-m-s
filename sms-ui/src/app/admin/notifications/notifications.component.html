@@ -1,0 +1,9 @@
+<div *ngIf="loading">Loading notifications...</div>
+<div *ngIf="!loading && notifications.length === 0">No notifications found.</div>
+<ul *ngIf="!loading && notifications.length > 0">
+  <li *ngFor="let n of notifications">
+    <span [ngClass]="{ 'font-bold': !n.read }">{{ n.message }}</span>
+    <button *ngIf="!n.read" (click)="markAsRead(n._id)">Mark as read</button>
+    <span>{{ n.createdAt | date:'short' }}</span>
+  </li>
+</ul>

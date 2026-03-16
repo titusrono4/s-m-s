@@ -1,0 +1,5 @@
+<div>
+  <button (click)="download()" [disabled]="loading">
+    {{ loading ? 'Generating Backup...' : 'Download Backup' }}
+  </button>
+</div>

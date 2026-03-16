@@ -32,4 +32,9 @@ export class UserService {
   reject(id: string): Observable<any> {
     return this.http.delete<any>(`${this.apiUrl}/users/${id}/reject`);
   }
+  
+  // Get IDs of currently active (online) users
+  getActiveUserIds(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.apiUrl}/active-users`);
+  }
 }

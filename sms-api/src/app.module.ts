@@ -38,6 +38,12 @@ import { ApprovalsModule } from './approvals/approvals.module';
     TimetableModule,
     PaymentsModule,
     ApprovalsModule,
+    // System modules
+    require('./audit-log/audit-log.module').AuditLogModule,
+    require('./system-settings/system-settings.module').SystemSettingsModule,
+    require('./maintenance/maintenance.module').MaintenanceModule,
+    require('./notifications/notifications.module').NotificationsModule,
+    require('./backup/backup.module').BackupModule,
   ],
   controllers: [AppController],
   providers: [AppService],

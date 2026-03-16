@@ -49,6 +49,7 @@
             <th class="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider">Email</th>
             <th class="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider">Role</th>
             <th class="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider">Status</th>
+            <th class="text-center px-4 py-3 text-xs font-semibold uppercase tracking-wider">Session</th>
             <th class="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wider">Actions</th>
           </tr>
         </thead>
@@ -67,6 +68,18 @@
                 <span class="px-2 py-0.5 rounded text-xs font-medium" [class]="user.isApproved ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'">
                   {{ user.isApproved ? 'Approved' : 'Pending' }}
                 </span>
+              </td>
+              <td class="px-4 py-3 text-center">
+                <ng-container *ngIf="isUserActive(user); else offline">
+                  <span class="inline-flex items-center gap-1 text-green-600 text-xs font-medium">
+                    <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> Online
+                  </span>
+                </ng-container>
+                <ng-template #offline>
+                  <span class="inline-flex items-center gap-1 text-gray-400 text-xs font-medium">
+                    <span class="w-2 h-2 bg-gray-400 rounded-full"></span> Offline
+                  </span>
+                </ng-template>
               </td>
               <td class="px-4 py-3 text-right space-x-2">
                 <button (click)="viewUser(user)" class="text-sm text-indigo-500 hover:text-indigo-400">View</button>

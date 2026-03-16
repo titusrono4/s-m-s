@@ -1,0 +1,21 @@
+<div *ngIf="loading">Loading system settings...</div>
+<div *ngIf="!loading && settings">
+  <form (ngSubmit)="save()">
+    <label>
+      Enable Notifications
+      <input type="checkbox" [(ngModel)]="settings.enableNotifications" name="enableNotifications">
+    </label>
+    <br>
+    <label>
+      Maintenance Mode
+      <input type="checkbox" [(ngModel)]="settings.maintenanceMode" name="maintenanceMode">
+    </label>
+    <br>
+    <label>
+      Maintenance Message
+      <input type="text" [(ngModel)]="settings.maintenanceMessage" name="maintenanceMessage">
+    </label>
+    <br>
+    <button type="submit">Save</button>
+  </form>
+</div>

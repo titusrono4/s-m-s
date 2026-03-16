@@ -1,0 +1,17 @@
+<div *ngIf="loading">Loading maintenance status...</div>
+<div *ngIf="!loading && status">
+  <div>
+    <span>Status: {{ status.enabled ? 'Enabled' : 'Disabled' }}</span>
+    <span *ngIf="status.enabledAt">(Since {{ status.enabledAt | date:'short' }})</span>
+  </div>
+  <div>
+    <span>Message: {{ status.message }}</span>
+  </div>
+  <div *ngIf="!status.enabled">
+    <input [(ngModel)]="customMessage" placeholder="Maintenance message">
+    <button (click)="enable()">Enable Maintenance</button>
+  </div>
+  <div *ngIf="status.enabled">
+    <button (click)="disable()">Disable Maintenance</button>
+  </div>
+</div>
