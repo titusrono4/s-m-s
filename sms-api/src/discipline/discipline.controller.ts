@@ -28,11 +28,27 @@ export class DisciplineController {
     @Param('branchId') branchId: string,
     @Query('classId') classId?: string,
     @Query('studentId') studentId?: string,
+    @Query('staffId') staffId?: string,
+    @Query('subjectType') subjectType?: string,
     @Query('incidentType') incidentType?: string,
     @Query('severity') severity?: string,
     @Query('resolved') resolved?: string,
+    @Query('dateFrom') dateFrom?: string,
+    @Query('dateTo') dateTo?: string,
   ) {
-    return this.disciplineService.findAll(organizationId, branchId, classId, studentId, incidentType, severity, resolved);
+    return this.disciplineService.findAll(
+      organizationId,
+      branchId,
+      classId,
+      studentId,
+      staffId,
+      subjectType,
+      incidentType,
+      severity,
+      resolved,
+      dateFrom,
+      dateTo,
+    );
   }
 
   @Get('stats')
@@ -40,8 +56,9 @@ export class DisciplineController {
     @Param('organizationId') organizationId: string,
     @Param('branchId') branchId: string,
     @Query('classId') classId?: string,
+    @Query('subjectType') subjectType?: string,
   ) {
-    return this.disciplineService.getStats(organizationId, branchId, classId);
+    return this.disciplineService.getStats(organizationId, branchId, classId, subjectType);
   }
 
   @Get('student/:studentId')
@@ -51,6 +68,15 @@ export class DisciplineController {
     @Param('studentId') studentId: string,
   ) {
     return this.disciplineService.getStudentHistory(organizationId, branchId, studentId);
+  }
+
+  @Get('staff/:staffId')
+  getStaffHistory(
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('staffId') staffId: string,
+  ) {
+    return this.disciplineService.getStaffHistory(organizationId, branchId, staffId);
   }
 
   @Get(':id')

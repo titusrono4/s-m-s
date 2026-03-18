@@ -1,137 +1,391 @@
 <div>
+  <!-- Header -->
   <div class="flex items-center justify-between mb-6">
     <div>
       <h2 class="text-2xl font-bold" [class]="darkMode ? 'text-white' : 'text-gray-800'">Leave Management</h2>
-      <p class="text-sm mt-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Manage leave applications</p>
+      <p class="text-sm mt-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Manage leave applications for students and staff</p>
     </div>
     @if (hasPermission(Permission.CREATE_LEAVE)) {
-    <button (click)="openModal()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
-      + Apply Leave
-    </button>
+      <button (click)="openModal()"
+        class="flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+        </svg>
+        Apply for Leave
+      </button>
     }
   </div>
 
+  <!-- Alerts -->
   @if (error) {
-    <div class="mb-4 p-3 rounded-lg bg-red-100 text-red-800 text-sm">{{ error }}</div>
+    <div class="mb-4 p-4 rounded-lg bg-red-100 text-red-800 text-sm flex items-center gap-2 border border-red-200">
+      <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      {{ error }}
+      <button (click)="error = ''" class="ml-auto text-red-600 hover:text-red-800">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
   }
   @if (success) {
-    <div class="mb-4 p-3 rounded-lg bg-green-100 text-green-800 text-sm">{{ success }}</div>
+    <div class="mb-4 p-4 rounded-lg bg-green-100 text-green-800 text-sm flex items-center gap-2 border border-green-200">
+      <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      {{ success }}
+    </div>
   }
+
+  <!-- Stats Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+    <div class="rounded-xl p-4" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wide" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Total Applications</p>
+          <p class="text-2xl font-bold mt-1" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ stats.total }}</p>
+        </div>
+        <div class="p-3 rounded-lg" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-100'">
+          <svg class="w-6 h-6" [class]="darkMode ? 'text-slate-400' : 'text-gray-600'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-xl p-4" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wide" [class]="darkMode ? 'text-yellow-400' : 'text-yellow-600'">Pending</p>
+          <p class="text-2xl font-bold mt-1" [class]="darkMode ? 'text-yellow-400' : 'text-yellow-600'">{{ stats.pending }}</p>
+        </div>
+        <div class="p-3 rounded-lg bg-yellow-100">
+          <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-xl p-4" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wide" [class]="darkMode ? 'text-green-400' : 'text-green-600'">Approved</p>
+          <p class="text-2xl font-bold mt-1" [class]="darkMode ? 'text-green-400' : 'text-green-600'">{{ stats.approved }}</p>
+        </div>
+        <div class="p-3 rounded-lg bg-green-100">
+          <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-xl p-4" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wide" [class]="darkMode ? 'text-red-400' : 'text-red-600'">Rejected</p>
+          <p class="text-2xl font-bold mt-1" [class]="darkMode ? 'text-red-400' : 'text-red-600'">{{ stats.rejected }}</p>
+        </div>
+        <div class="p-3 rounded-lg bg-red-100">
+          <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Filters -->
   <div class="rounded-xl p-4 mb-4" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
-    <div class="grid grid-cols-3 gap-4">
+    <div class="flex items-center gap-2 mb-4">
+      <svg class="w-5 h-5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+      </svg>
+      <h3 class="text-sm font-semibold" [class]="darkMode ? 'text-white' : 'text-gray-900'">Filters</h3>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-6 gap-4">
+      <!-- Applicant Type -->
       <div>
-        <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Applicant Type</label>
-        <select [(ngModel)]="filterType"
-          class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-          [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+        <label class="block text-xs font-medium mb-1.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Applicant Type</label>
+        <select [(ngModel)]="filterType" (ngModelChange)="loadLeaves()"
+          class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+          [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'">
           <option value="">All Types</option>
           <option value="student">Student</option>
           <option value="staff">Staff</option>
         </select>
       </div>
+
+      <!-- Status -->
       <div>
-        <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Status</label>
-        <select [(ngModel)]="filterStatus"
-          class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-          [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+        <label class="block text-xs font-medium mb-1.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Status</label>
+        <select [(ngModel)]="filterStatus" (ngModelChange)="loadLeaves()"
+          class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+          [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'">
           <option value="">All Statuses</option>
           @for (s of statuses; track s) {
-            <option [value]="s">{{ s }}</option>
+            <option [value]="s">{{ s | titlecase }}</option>
           }
         </select>
       </div>
-      <div class="flex items-end">
-        <button (click)="loadLeaves()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700">
-          Search
-        </button>
+
+      <!-- Leave Type -->
+      <div>
+        <label class="block text-xs font-medium mb-1.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Leave Type</label>
+        <select [(ngModel)]="filterLeaveType" (ngModelChange)="applyFilters()"
+          class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+          [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'">
+          <option value="">All Leave Types</option>
+          @for (t of leaveTypes; track t.value) {
+            <option [value]="t.value">{{ t.label }}</option>
+          }
+        </select>
+      </div>
+
+      <!-- Date From -->
+      <div>
+        <label class="block text-xs font-medium mb-1.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">From Date</label>
+        <input type="date" [(ngModel)]="filterDateFrom" (ngModelChange)="loadLeaves()"
+          class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+          [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'" />
+      </div>
+
+      <!-- Date To -->
+      <div>
+        <label class="block text-xs font-medium mb-1.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">To Date</label>
+        <input type="date" [(ngModel)]="filterDateTo" (ngModelChange)="loadLeaves()"
+          class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+          [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'" />
+      </div>
+
+      <!-- Search -->
+      <div>
+        <label class="block text-xs font-medium mb-1.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Search</label>
+        <div class="relative">
+          <input type="text" [(ngModel)]="searchQuery" (ngModelChange)="applyFilters()" placeholder="Search by name..."
+            class="w-full pl-9 pr-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+            [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500 focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'" />
+          <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </div>
       </div>
     </div>
+
+    @if (filterType || filterStatus || filterLeaveType || filterDateFrom || filterDateTo || searchQuery) {
+      <div class="mt-4 flex items-center gap-2">
+        <span class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Active filters:</span>
+        <button (click)="clearFilters()"
+          class="text-xs px-2 py-1 rounded-full flex items-center gap-1 transition-colors"
+          [class]="darkMode ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'">
+          Clear all
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    }
   </div>
 
-  <!-- Table -->
+  <!-- Leave Applications Table -->
   <div class="rounded-xl overflow-hidden" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
     @if (loading) {
-      <div class="p-8 text-center" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Loading...</div>
-    } @else if (leaves.length === 0) {
-      <div class="p-8 text-center" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">No leave applications found.</div>
+      <div class="p-12 text-center">
+        <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-500 border-t-transparent"></div>
+        <p class="mt-3 text-sm" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Loading leave applications...</p>
+      </div>
+    } @else if (filteredLeaves.length === 0) {
+      <div class="p-12 text-center">
+        <div class="mx-auto w-16 h-16 rounded-full flex items-center justify-center mb-4" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-100'">
+          <svg class="w-8 h-8" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+        </div>
+        <h3 class="text-lg font-medium mb-1" [class]="darkMode ? 'text-white' : 'text-gray-900'">No leave applications</h3>
+        <p class="text-sm mb-4" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+          @if (filterType || filterStatus || filterLeaveType || filterDateFrom || filterDateTo || searchQuery) {
+            No applications match your filters. Try adjusting or clearing them.
+          } @else {
+            No leave applications have been submitted yet.
+          }
+        </p>
+        @if (hasPermission(Permission.CREATE_LEAVE)) {
+          <button (click)="openModal()"
+            class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            Apply for Leave
+          </button>
+        }
+      </div>
     } @else {
       <div class="overflow-x-auto">
         <table class="w-full">
           <thead>
             <tr [class]="darkMode ? 'bg-slate-700/50 text-slate-300' : 'bg-gray-50 text-gray-600'">
-              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Type</th>
-              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Applicant</th>
-              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Leave Type</th>
-              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Start Date</th>
-              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">End Date</th>
-              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Status</th>
-              <th class="text-right px-4 py-3 text-xs font-semibold uppercase">Actions</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide">Applicant</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide">Leave Type</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide">Duration</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide">Dates</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide">Status</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide">Actions</th>
             </tr>
           </thead>
           <tbody>
-            @for (leave of leaves; track leave._id) {
-              <tr class="border-t transition-colors" [class]="darkMode ? 'border-slate-700 hover:bg-slate-700/30' : 'border-gray-100 hover:bg-gray-50'">
-                <td class="px-4 py-3">
-                  <span class="px-2 py-1 text-xs font-medium rounded-full"
-                    [class]="leave.applicantType === 'student' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'">
-                    {{ leave.applicantType }}
+            @for (leave of filteredLeaves; track leave._id) {
+              <tr class="border-t transition-colors cursor-pointer"
+                [class]="darkMode ? 'border-slate-700 hover:bg-slate-700/30' : 'border-gray-100 hover:bg-gray-50'"
+                (click)="viewLeave(leave)">
+                <td class="px-4 py-4">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium"
+                      [class]="leave.applicantType === 'student' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'">
+                      {{ getApplicantName(leave).charAt(0) }}
+                    </div>
+                    <div>
+                      <p class="text-sm font-medium" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ getApplicantName(leave) }}</p>
+                      <div class="flex items-center gap-2 mt-0.5">
+                        <span class="text-xs px-1.5 py-0.5 rounded-full font-medium" [class]="getApplicantTypeClass(leave.applicantType)">
+                          {{ leave.applicantType | titlecase }}
+                        </span>
+                        <span class="text-xs" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'">{{ getApplicantDetails(leave) }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-4 py-4">
+                  <span class="text-xs px-2 py-1 rounded-full font-medium" [class]="getLeaveTypeClass(leave.leaveType)">
+                    {{ getLeaveTypeLabel(leave.leaveType) }}
                   </span>
                 </td>
-                <td class="px-4 py-3 text-sm font-medium" [class]="darkMode ? 'text-white' : 'text-gray-900'">
-                  {{ getApplicantName(leave) }}
+                <td class="px-4 py-4">
+                  <span class="text-sm font-medium" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+                    {{ getLeaveDuration(leave) }} day{{ getLeaveDuration(leave) > 1 ? 's' : '' }}
+                  </span>
                 </td>
-                <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ leave.leaveType }}</td>
-                <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ leave.startDate | date:'mediumDate' }}</td>
-                <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ leave.endDate | date:'mediumDate' }}</td>
-                <td class="px-4 py-3">
-                  <span class="px-2 py-1 text-xs font-medium rounded-full" [class]="getStatusClass(leave.status)">{{ leave.status }}</span>
+                <td class="px-4 py-4">
+                  <div class="text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">
+                    <span>{{ formatDate(leave.startDate) }}</span>
+                    @if (leave.startDate !== leave.endDate) {
+                      <span class="mx-1">-</span>
+                      <span>{{ formatDate(leave.endDate) }}</span>
+                    }
+                  </div>
                 </td>
-                <td class="px-4 py-3 text-right">
-                  @if (leave.status === 'pending' && hasPermission(Permission.APPROVE_LEAVE)) {
-                    <button (click)="processLeave(leave._id, 'approved')" class="text-green-600 hover:text-green-800 text-sm mr-2">Approve</button>
-                    <button (click)="processLeave(leave._id, 'rejected')" class="text-red-600 hover:text-red-800 text-sm mr-2">Reject</button>
-                  }
-                  @if (hasPermission(Permission.EDIT_LEAVE)) {
-                  <button (click)="openModal(leave)" class="text-blue-600 hover:text-blue-800 text-sm mr-2">Edit</button>
-                  }
-                  @if (hasPermission(Permission.DELETE_LEAVE)) {
-                  <button (click)="deleteLeave(leave._id)" class="text-red-600 hover:text-red-800 text-sm">Delete</button>
-                  }
+                <td class="px-4 py-4">
+                  <span class="px-2.5 py-1 text-xs font-medium rounded-full" [class]="getStatusClass(leave.status)">
+                    {{ leave.status | titlecase }}
+                  </span>
+                </td>
+                <td class="px-4 py-4 text-right" (click)="$event.stopPropagation()">
+                  <div class="flex items-center justify-end gap-1">
+                    @if (leave.status === 'pending' && hasPermission(Permission.APPROVE_LEAVE)) {
+                      <button (click)="openProcessModal(leave, 'approved')"
+                        class="p-1.5 rounded-lg text-green-600 hover:bg-green-100 transition-colors" title="Approve">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                        </svg>
+                      </button>
+                      <button (click)="openProcessModal(leave, 'rejected')"
+                        class="p-1.5 rounded-lg text-red-600 hover:bg-red-100 transition-colors" title="Reject">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                      </button>
+                    }
+                    <button (click)="viewLeave(leave)"
+                      class="p-1.5 rounded-lg transition-colors" title="View Details"
+                      [class]="darkMode ? 'text-slate-400 hover:bg-slate-700 hover:text-white' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'">
+                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                      </svg>
+                    </button>
+                    @if (hasPermission(Permission.EDIT_LEAVE) && leave.status === 'pending') {
+                      <button (click)="openModal(leave)"
+                        class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-100 transition-colors" title="Edit">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        </svg>
+                      </button>
+                    }
+                    @if (hasPermission(Permission.DELETE_LEAVE)) {
+                      <button (click)="deleteLeave(leave._id)"
+                        class="p-1.5 rounded-lg text-red-600 hover:bg-red-100 transition-colors" title="Delete">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                      </button>
+                    }
+                  </div>
                 </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
+      <div class="px-4 py-3 border-t text-sm" [class]="darkMode ? 'border-slate-700 text-slate-400' : 'border-gray-100 text-gray-500'">
+        Showing {{ filteredLeaves.length }} of {{ leaves.length }} application{{ leaves.length !== 1 ? 's' : '' }}
+      </div>
     }
   </div>
 
-  <!-- Modal -->
+  <!-- Apply/Edit Leave Modal -->
   @if (showModal) {
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div class="w-full max-w-lg rounded-xl p-6 max-h-[90vh] overflow-y-auto" [class]="darkMode ? 'bg-slate-800' : 'bg-white'">
-        <h3 class="text-lg font-semibold mb-4" [class]="darkMode ? 'text-white' : 'text-gray-900'">
-          {{ editingId ? 'Edit Leave Application' : 'Apply for Leave' }}
-        </h3>
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      <div class="w-full max-w-lg rounded-xl shadow-2xl max-h-[90vh] overflow-y-auto" [class]="darkMode ? 'bg-slate-800' : 'bg-white'">
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between p-6 border-b" [class]="darkMode ? 'border-slate-700' : 'border-gray-200'">
+          <div class="flex items-center gap-3">
+            <div class="p-2 rounded-lg" [class]="darkMode ? 'bg-blue-900/50' : 'bg-blue-100'">
+              <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-lg font-semibold" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+                {{ editingId ? 'Edit Leave Application' : 'Apply for Leave' }}
+              </h3>
+              <p class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+                {{ editingId ? 'Update the leave application details' : 'Submit a new leave request' }}
+              </p>
+            </div>
+          </div>
+          <button (click)="closeModal()" class="p-2 rounded-lg transition-colors"
+            [class]="darkMode ? 'hover:bg-slate-700 text-slate-400' : 'hover:bg-gray-100 text-gray-500'">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
 
-        <div class="space-y-4">
+        <!-- Modal Body -->
+        <div class="p-6 space-y-5">
+          <!-- Applicant Section -->
           <div class="grid grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Applicant Type</label>
+              <label class="block text-xs font-medium mb-1.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+                Applicant Type <span class="text-red-500">*</span>
+              </label>
               <select [(ngModel)]="form.applicantType" (ngModelChange)="onApplicantTypeChange()"
-                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+                class="w-full px-3 py-2.5 rounded-lg border text-sm outline-none transition-colors"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'">
                 <option value="student">Student</option>
                 <option value="staff">Staff</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Applicant</label>
+              <label class="block text-xs font-medium mb-1.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+                Select {{ form.applicantType | titlecase }} <span class="text-red-500">*</span>
+              </label>
               <select [(ngModel)]="form.applicantId"
-                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+                class="w-full px-3 py-2.5 rounded-lg border text-sm outline-none transition-colors"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'"
+                [class.border-red-500]="!form.applicantId">
                 <option value="">Select {{ form.applicantType }}</option>
                 @for (app of applicants; track app._id) {
                   <option [value]="app._id">{{ app.firstName }} {{ app.lastName }}</option>
@@ -140,45 +394,314 @@
             </div>
           </div>
 
+          <!-- Leave Type -->
           <div>
-            <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Leave Type</label>
-            <select [(ngModel)]="form.leaveType"
-              class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-              [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
-              @for (t of leaveTypes; track t) {
-                <option [value]="t">{{ t }}</option>
+            <label class="block text-xs font-medium mb-1.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+              Leave Type <span class="text-red-500">*</span>
+            </label>
+            <div class="grid grid-cols-4 gap-2">
+              @for (t of leaveTypes; track t.value) {
+                <button type="button" (click)="form.leaveType = t.value"
+                  class="p-2 rounded-lg border text-xs font-medium text-center transition-colors"
+                  [class]="form.leaveType === t.value
+                    ? 'border-blue-500 bg-blue-50 text-blue-700'
+                    : darkMode
+                      ? 'border-slate-600 bg-slate-700 text-slate-300 hover:border-slate-500'
+                      : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'">
+                  {{ t.label }}
+                </button>
               }
-            </select>
+            </div>
           </div>
 
+          <!-- Date Range -->
           <div class="grid grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Start Date</label>
+              <label class="block text-xs font-medium mb-1.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+                Start Date <span class="text-red-500">*</span>
+              </label>
               <input type="date" [(ngModel)]="form.startDate"
-                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+                class="w-full px-3 py-2.5 rounded-lg border text-sm outline-none transition-colors"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'" />
             </div>
             <div>
-              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">End Date</label>
-              <input type="date" [(ngModel)]="form.endDate"
-                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+              <label class="block text-xs font-medium mb-1.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+                End Date <span class="text-red-500">*</span>
+              </label>
+              <input type="date" [(ngModel)]="form.endDate" [min]="form.startDate"
+                class="w-full px-3 py-2.5 rounded-lg border text-sm outline-none transition-colors"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'" />
             </div>
           </div>
 
+          <!-- Duration Display -->
+          @if (form.startDate && form.endDate) {
+            <div class="p-3 rounded-lg" [class]="darkMode ? 'bg-slate-700/50' : 'bg-blue-50'">
+              <div class="flex items-center justify-between">
+                <span class="text-sm" [class]="darkMode ? 'text-slate-300' : 'text-blue-700'">Leave Duration</span>
+                <span class="text-sm font-semibold" [class]="darkMode ? 'text-white' : 'text-blue-900'">
+                  {{ getDuration() }} day{{ getDuration() > 1 ? 's' : '' }}
+                </span>
+              </div>
+            </div>
+          }
+
+          <!-- Reason -->
           <div>
-            <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Reason</label>
-            <textarea [(ngModel)]="form.reason" rows="3"
-              class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-              [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'"></textarea>
+            <label class="block text-xs font-medium mb-1.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+              Reason for Leave <span class="text-red-500">*</span>
+            </label>
+            <textarea [(ngModel)]="form.reason" rows="4" placeholder="Please provide a detailed reason for your leave request..."
+              class="w-full px-3 py-2.5 rounded-lg border text-sm outline-none transition-colors resize-none"
+              [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500 focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'"></textarea>
+            <p class="mt-1 text-xs" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'">
+              {{ form.reason?.length || 0 }} characters
+            </p>
           </div>
         </div>
 
-        <div class="flex justify-end gap-3 mt-6">
-          <button (click)="closeModal()" class="px-4 py-2 text-sm font-medium rounded-lg"
-            [class]="darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100'">Cancel</button>
-          <button (click)="save()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700">
-            {{ editingId ? 'Update' : 'Submit' }}
+        <!-- Modal Footer -->
+        <div class="flex items-center justify-end gap-3 p-6 border-t" [class]="darkMode ? 'border-slate-700' : 'border-gray-200'">
+          <button (click)="closeModal()"
+            class="px-4 py-2.5 text-sm font-medium rounded-lg transition-colors"
+            [class]="darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100'">
+            Cancel
+          </button>
+          <button (click)="save()" [disabled]="!isFormValid()"
+            class="px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700">
+            {{ editingId ? 'Update Application' : 'Submit Application' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Process Leave Modal (Approve/Reject) -->
+  @if (showProcessModal && processingLeave) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      <div class="w-full max-w-md rounded-xl shadow-2xl" [class]="darkMode ? 'bg-slate-800' : 'bg-white'">
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between p-6 border-b" [class]="darkMode ? 'border-slate-700' : 'border-gray-200'">
+          <div class="flex items-center gap-3">
+            <div class="p-2 rounded-lg" [class]="processForm.status === 'approved' ? 'bg-green-100' : 'bg-red-100'">
+              @if (processForm.status === 'approved') {
+                <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              } @else {
+                <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              }
+            </div>
+            <div>
+              <h3 class="text-lg font-semibold" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+                {{ processForm.status === 'approved' ? 'Approve' : 'Reject' }} Leave Request
+              </h3>
+              <p class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+                {{ getApplicantName(processingLeave) }}'s leave application
+              </p>
+            </div>
+          </div>
+          <button (click)="closeProcessModal()" class="p-2 rounded-lg transition-colors"
+            [class]="darkMode ? 'hover:bg-slate-700 text-slate-400' : 'hover:bg-gray-100 text-gray-500'">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Leave Summary -->
+        <div class="p-6 space-y-4">
+          <div class="p-4 rounded-lg" [class]="darkMode ? 'bg-slate-700/50' : 'bg-gray-50'">
+            <div class="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <span class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Leave Type</span>
+                <p class="font-medium" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ getLeaveTypeLabel(processingLeave.leaveType) }}</p>
+              </div>
+              <div>
+                <span class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Duration</span>
+                <p class="font-medium" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ getLeaveDuration(processingLeave) }} day(s)</p>
+              </div>
+              <div class="col-span-2">
+                <span class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Dates</span>
+                <p class="font-medium" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+                  {{ formatDate(processingLeave.startDate) }} - {{ formatDate(processingLeave.endDate) }}
+                </p>
+              </div>
+              <div class="col-span-2">
+                <span class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Reason</span>
+                <p class="font-medium" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ processingLeave.reason }}</p>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium mb-1.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+              Comment {{ processForm.status === 'rejected' ? '(Recommended)' : '(Optional)' }}
+            </label>
+            <textarea [(ngModel)]="processForm.comment" rows="3"
+              [placeholder]="processForm.status === 'rejected' ? 'Please provide a reason for rejection...' : 'Add an optional comment...'"
+              class="w-full px-3 py-2.5 rounded-lg border text-sm outline-none transition-colors resize-none"
+              [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500 focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'"></textarea>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="flex items-center justify-end gap-3 p-6 border-t" [class]="darkMode ? 'border-slate-700' : 'border-gray-200'">
+          <button (click)="closeProcessModal()"
+            class="px-4 py-2.5 text-sm font-medium rounded-lg transition-colors"
+            [class]="darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100'">
+            Cancel
+          </button>
+          <button (click)="confirmProcess()"
+            class="px-5 py-2.5 text-white text-sm font-medium rounded-lg transition-colors"
+            [class]="processForm.status === 'approved' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'">
+            {{ processForm.status === 'approved' ? 'Approve Leave' : 'Reject Leave' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- View Leave Details Modal -->
+  @if (showViewModal && viewingLeave) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      <div class="w-full max-w-lg rounded-xl shadow-2xl max-h-[90vh] overflow-y-auto" [class]="darkMode ? 'bg-slate-800' : 'bg-white'">
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between p-6 border-b" [class]="darkMode ? 'border-slate-700' : 'border-gray-200'">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-full flex items-center justify-center text-lg font-semibold"
+              [class]="viewingLeave.applicantType === 'student' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'">
+              {{ getApplicantName(viewingLeave).charAt(0) }}
+            </div>
+            <div>
+              <h3 class="text-lg font-semibold" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+                {{ getApplicantName(viewingLeave) }}
+              </h3>
+              <div class="flex items-center gap-2 mt-0.5">
+                <span class="text-xs px-2 py-0.5 rounded-full font-medium" [class]="getApplicantTypeClass(viewingLeave.applicantType)">
+                  {{ viewingLeave.applicantType | titlecase }}
+                </span>
+                <span class="text-xs px-2 py-0.5 rounded-full font-medium" [class]="getStatusClass(viewingLeave.status)">
+                  {{ viewingLeave.status | titlecase }}
+                </span>
+              </div>
+            </div>
+          </div>
+          <button (click)="closeViewModal()" class="p-2 rounded-lg transition-colors"
+            [class]="darkMode ? 'hover:bg-slate-700 text-slate-400' : 'hover:bg-gray-100 text-gray-500'">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Details -->
+        <div class="p-6 space-y-5">
+          <!-- Leave Type & Duration -->
+          <div class="flex items-center gap-4">
+            <div class="flex-1 p-4 rounded-lg" [class]="darkMode ? 'bg-slate-700/50' : 'bg-gray-50'">
+              <span class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Leave Type</span>
+              <p class="text-sm font-semibold mt-1" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+                {{ getLeaveTypeLabel(viewingLeave.leaveType) }}
+              </p>
+            </div>
+            <div class="flex-1 p-4 rounded-lg" [class]="darkMode ? 'bg-slate-700/50' : 'bg-gray-50'">
+              <span class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Duration</span>
+              <p class="text-sm font-semibold mt-1" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+                {{ getLeaveDuration(viewingLeave) }} day{{ getLeaveDuration(viewingLeave) > 1 ? 's' : '' }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Dates -->
+          <div class="p-4 rounded-lg" [class]="darkMode ? 'bg-slate-700/50' : 'bg-gray-50'">
+            <span class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Leave Period</span>
+            <div class="flex items-center gap-3 mt-2">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                <span class="text-sm font-medium" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ formatDate(viewingLeave.startDate) }}</span>
+              </div>
+              <svg class="w-4 h-4" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+              </svg>
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                <span class="text-sm font-medium" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ formatDate(viewingLeave.endDate) }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reason -->
+          <div>
+            <label class="text-xs font-medium" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Reason for Leave</label>
+            <div class="mt-2 p-4 rounded-lg" [class]="darkMode ? 'bg-slate-700/50' : 'bg-gray-50'">
+              <p class="text-sm" [class]="darkMode ? 'text-slate-200' : 'text-gray-700'">{{ viewingLeave.reason }}</p>
+            </div>
+          </div>
+
+          <!-- Approver Comment (if any) -->
+          @if (viewingLeave.approverComment) {
+            <div>
+              <label class="text-xs font-medium" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Admin Comment</label>
+              <div class="mt-2 p-4 rounded-lg border-l-4"
+                [class]="viewingLeave.status === 'approved'
+                  ? 'bg-green-50 border-green-500 text-green-800'
+                  : viewingLeave.status === 'rejected'
+                    ? 'bg-red-50 border-red-500 text-red-800'
+                    : (darkMode ? 'bg-slate-700/50 border-slate-500' : 'bg-gray-50 border-gray-500')">
+                <p class="text-sm">{{ viewingLeave.approverComment }}</p>
+              </div>
+            </div>
+          }
+
+          <!-- Timeline -->
+          @if (viewingLeave.createdAt) {
+            <div class="pt-4 border-t" [class]="darkMode ? 'border-slate-700' : 'border-gray-200'">
+              <label class="text-xs font-medium" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Application Timeline</label>
+              <div class="mt-3 space-y-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+                  <span class="text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">Submitted on {{ formatDate(viewingLeave.createdAt) }}</span>
+                </div>
+                @if (viewingLeave.status !== 'pending') {
+                  <div class="flex items-center gap-3">
+                    <div class="w-2 h-2 rounded-full" [class]="viewingLeave.status === 'approved' ? 'bg-green-500' : 'bg-red-500'"></div>
+                    <span class="text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">
+                      {{ viewingLeave.status === 'approved' ? 'Approved' : 'Rejected' }}
+                    </span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="flex items-center justify-between gap-3 p-6 border-t" [class]="darkMode ? 'border-slate-700' : 'border-gray-200'">
+          @if (viewingLeave.status === 'pending' && hasPermission(Permission.APPROVE_LEAVE)) {
+            <div class="flex items-center gap-2">
+              <button (click)="closeViewModal(); openProcessModal(viewingLeave, 'approved')"
+                class="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors">
+                Approve
+              </button>
+              <button (click)="closeViewModal(); openProcessModal(viewingLeave, 'rejected')"
+                class="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors">
+                Reject
+              </button>
+            </div>
+          } @else {
+            <div></div>
+          }
+          <button (click)="closeViewModal()"
+            class="px-4 py-2.5 text-sm font-medium rounded-lg transition-colors"
+            [class]="darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100'">
+            Close
           </button>
         </div>
       </div>

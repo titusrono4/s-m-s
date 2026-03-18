@@ -12,13 +12,27 @@ export class DisciplineService {
 
   constructor(private http: HttpClient, private orgContext: OrgContextService) {}
 
-  getAll(classId?: string, studentId?: string, incidentType?: string, severity?: string, resolved?: string): Observable<any[]> {
+  getAll(
+    classId?: string,
+    studentId?: string,
+    staffId?: string,
+    subjectType?: string,
+    incidentType?: string,
+    severity?: string,
+    resolved?: string,
+    dateFrom?: string,
+    dateTo?: string,
+  ): Observable<any[]> {
     const params: any = {};
     if (classId) params.classId = classId;
     if (studentId) params.studentId = studentId;
+    if (staffId) params.staffId = staffId;
+    if (subjectType) params.subjectType = subjectType;
     if (incidentType) params.incidentType = incidentType;
     if (severity) params.severity = severity;
     if (resolved !== undefined && resolved !== '') params.resolved = resolved;
+    if (dateFrom) params.dateFrom = dateFrom;
+    if (dateTo) params.dateTo = dateTo;
     return this.http.get<any[]>(this.apiUrl, { params });
   }
 
@@ -30,9 +44,14 @@ export class DisciplineService {
     return this.http.get<any[]>(`${this.apiUrl}/student/${studentId}`);
   }
 
-  getStats(classId?: string): Observable<any> {
+  getStaffHistory(staffId: string): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/staff/${staffId}`);
+  }
+
+  getStats(classId?: string, subjectType?: string): Observable<any> {
     const params: any = {};
     if (classId) params.classId = classId;
+    if (subjectType) params.subjectType = subjectType;
     return this.http.get<any>(`${this.apiUrl}/stats`, { params });
   }
 
