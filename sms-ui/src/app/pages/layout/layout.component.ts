@@ -36,6 +36,11 @@ export class LayoutComponent implements OnInit {
     { path: '/app/events', label: 'Calendar', icon: 'event' },
     { path: '/app/approvals', label: 'Approvals', icon: 'approval' },
     { path: '/app/reports', label: 'Reports', icon: 'assessment' },
+    { path: '/app/notifications', label: 'Notifications', icon: 'notifications' },
+    { path: '/app/audit-logs', label: 'Audit Logs', icon: 'history' },
+    { path: '/app/system-settings', label: 'Settings', icon: 'settings' },
+    { path: '/app/maintenance', label: 'Maintenance', icon: 'build' },
+    { path: '/app/backup', label: 'Backup', icon: 'cloud_upload' },
   ];
 
   constructor(
