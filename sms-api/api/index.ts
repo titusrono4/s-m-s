@@ -1,16 +1,14 @@
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
+import { AppModule } from '../src/app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { ExpressAdapter } from '@nestjs/platform-express';
-import express from 'express';
+import express, { Request, Response } from 'express';
 
 const server = express();
+let isReady = false;
 
-export const createNestServer = async (expressInstance: express.Express) => {
-  const app = await NestFactory.create(
-    AppModule,
-    new ExpressAdapter(expressInstance),
-  );
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule, new ExpressAdapter(server));
 
   app.enableCors({
     origin: process.env.FRONTEND_URL?.split(',') || ['http://localhost:4200'],
@@ -26,9 +24,14 @@ export const createNestServer = async (expressInstance: express.Express) => {
   );
 
   await app.init();
-  return app;
-};
+  isReady = true;
+}
 
-createNestServer(server);
+const bootstrapPromise = bootstrap();
 
-export default server;
+export default async function handler(req: Request, res: Response) {
+  if (!isReady) {
+    await bootstrapPromise;
+  }
+  server(req, res);
+}
