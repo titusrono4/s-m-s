@@ -7,11 +7,12 @@ import { SubjectService } from '../../shared/services/subject.service';
 import { StaffService } from '../../shared/services/staff.service';
 import { ThemeService } from '../../shared/services/theme.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
+import { ActionButtonsComponent, ActionButton, ActionType } from '../../shared/components/action-buttons/action-buttons.component';
 
 @Component({
   selector: 'app-timetable',
   standalone: true,
-  imports: [CommonModule, FormsModule, ConfirmDialogComponent],
+  imports: [CommonModule, FormsModule, ConfirmDialogComponent, ActionButtonsComponent],
   templateUrl: './timetable.component.html',
   styleUrls: ['./timetable.component.css'],
 })
@@ -208,5 +209,19 @@ export class TimetableComponent implements OnInit {
   getClassName(classId: string): string {
     const cls = this.classes.find((c: any) => c._id === classId);
     return cls ? `${cls.name}${cls.section ? ' (' + cls.section + ')' : ''}` : classId;
+  }
+
+  getTimetableActions(): ActionButton[] {
+    return [
+      { type: 'view', tooltip: 'View Timetable' },
+      { type: 'delete', tooltip: 'Delete Timetable' },
+    ];
+  }
+
+  onTimetableAction(action: ActionType, tt: any) {
+    switch (action) {
+      case 'view': this.viewTimetable(tt); break;
+      case 'delete': this.confirmDelete(tt._id); break;
+    }
   }
 }

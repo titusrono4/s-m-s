@@ -3,11 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { GradingService } from '../../shared/services/grading.service';
 import { ThemeService } from '../../shared/services/theme.service';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
+import { ActionButtonsComponent, ActionButton, ActionType } from '../../shared/components/action-buttons/action-buttons.component';
 
 @Component({
   selector: 'app-grading',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ConfirmDialogComponent, ActionButtonsComponent],
   templateUrl: './grading.component.html',
   styleUrls: ['./grading.component.css'],
 })
@@ -19,6 +21,13 @@ export class GradingComponent implements OnInit {
   editingId: string | null = null;
   error = '';
   success = '';
+
+  // Confirm dialog
+  showConfirm = false;
+  confirmTitle = '';
+  confirmMessage = '';
+  confirmType: 'danger' | 'warning' | 'info' | 'success' = 'danger';
+  confirmAction: (() => void) | null = null;
 
   form = {
     name: '',
@@ -114,10 +123,31 @@ export class GradingComponent implements OnInit {
   }
 
   deleteScale(id: string) {
-    if (!confirm('Delete this grading scale?')) return;
     this.gradingService.delete(id).subscribe({
-      next: () => { this.success = 'Scale deleted!'; this.loadScales(); setTimeout(() => (this.success = ''), 3000); },
-      error: (err: any) => { this.error = err.error?.message || 'Failed to delete'; },
+      next: () => { this.success = 'Scale deleted!'; this.loadScales(); this.showConfirm = false; setTimeout(() => (this.success = ''), 3000); },
+      error: (err: any) => { this.error = err.error?.message || 'Failed to delete'; this.showConfirm = false; },
     });
+  }
+
+  confirmDelete(scale: any) {
+    this.confirmTitle = 'Delete Grading Scale';
+    this.confirmMessage = `Delete "${scale.name}"? This cannot be undone.`;
+    this.confirmType = 'danger';
+    this.confirmAction = () => this.deleteScale(scale._id);
+    this.showConfirm = true;
+  }
+
+  getScaleActions(): ActionButton[] {
+    return [
+      { type: 'edit', tooltip: 'Edit Scale' },
+      { type: 'delete', tooltip: 'Delete Scale' },
+    ];
+  }
+
+  onScaleAction(action: ActionType, scale: any) {
+    switch (action) {
+      case 'edit': this.openModal(scale); break;
+      case 'delete': this.confirmDelete(scale); break;
+    }
   }
 }

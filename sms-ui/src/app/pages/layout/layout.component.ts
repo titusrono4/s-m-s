@@ -5,11 +5,12 @@ import { AuthService } from '../../authentication/core/auth/auth.service';
 import { ThemeService } from '../../shared/services/theme.service';
 import { MaintenanceService, MaintenanceStatus } from '../../admin/maintenance/maintenance.service';
 import { NotificationService, Notification } from '../../admin/notifications/notification.service';
+import { BranchSwitcherComponent } from '../../shared/components/branch-switcher/branch-switcher.component';
 
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, BranchSwitcherComponent],
   templateUrl: './layout.component.html',
   styleUrls: ['./layout.component.css'],
 })
@@ -27,32 +28,36 @@ export class LayoutComponent implements OnInit {
   recentNotifications: Notification[] = [];
   showNotificationDropdown = false;
 
-  navItems = [
-    { path: '/app/dashboard', label: 'Dashboard', icon: 'home' },
-    { path: '/app/organizations', label: 'Organizations', icon: 'business' },
-    { path: '/app/branches', label: 'Branches', icon: 'storefront' },
-    { path: '/app/users', label: 'Users', icon: 'person' },
-    { path: '/app/staff', label: 'Staff', icon: 'badge' },
-    { path: '/app/classes', label: 'Classes', icon: 'school' },
-    { path: '/app/subjects', label: 'Subjects', icon: 'book' },
-    { path: '/app/students', label: 'Students', icon: 'people' },
-    { path: '/app/attendance', label: 'Attendance', icon: 'fact_check' },
-    { path: '/app/timetable', label: 'Timetable', icon: 'schedule' },
-    { path: '/app/exams', label: 'Exams', icon: 'quiz' },
-    { path: '/app/grading', label: 'Grading', icon: 'grade' },
-    { path: '/app/performance', label: 'Performance', icon: 'bar_chart' },
-    { path: '/app/payments', label: 'Payments', icon: 'payments' },
-    { path: '/app/discipline', label: 'Discipline', icon: 'gavel' },
-    { path: '/app/leave', label: 'Leave', icon: 'event_busy' },
-    { path: '/app/events', label: 'Calendar', icon: 'event' },
-    { path: '/app/approvals', label: 'Approvals', icon: 'approval' },
-    { path: '/app/reports', label: 'Reports', icon: 'assessment' },
-    { path: '/app/notifications', label: 'Notifications', icon: 'notifications' },
-    { path: '/app/audit-logs', label: 'Audit Logs', icon: 'history' },
-    { path: '/app/system-settings', label: 'Settings', icon: 'settings' },
-    { path: '/app/maintenance', label: 'Maintenance', icon: 'build' },
-    { path: '/app/backup', label: 'Backup', icon: 'cloud_upload' },
+  allNavItems = [
+    { path: '/app/dashboard', label: 'Dashboard', icon: 'home', superAdminOnly: false },
+    { path: '/app/organizations', label: 'Organizations', icon: 'business', superAdminOnly: true },
+    { path: '/app/branches', label: 'Branches', icon: 'storefront', superAdminOnly: true },
+    { path: '/app/users', label: 'Users', icon: 'person', superAdminOnly: false },
+    { path: '/app/staff', label: 'Staff', icon: 'badge', superAdminOnly: false },
+    { path: '/app/classes', label: 'Classes', icon: 'school', superAdminOnly: false },
+    { path: '/app/subjects', label: 'Subjects', icon: 'book', superAdminOnly: false },
+    { path: '/app/students', label: 'Students', icon: 'people', superAdminOnly: false },
+    { path: '/app/attendance', label: 'Attendance', icon: 'fact_check', superAdminOnly: false },
+    { path: '/app/timetable', label: 'Timetable', icon: 'schedule', superAdminOnly: false },
+    { path: '/app/exams', label: 'Exams', icon: 'quiz', superAdminOnly: false },
+    { path: '/app/grading', label: 'Grading', icon: 'grade', superAdminOnly: false },
+    { path: '/app/performance', label: 'Performance', icon: 'bar_chart', superAdminOnly: false },
+    { path: '/app/payments', label: 'Payments', icon: 'payments', superAdminOnly: false },
+    { path: '/app/discipline', label: 'Discipline', icon: 'gavel', superAdminOnly: false },
+    { path: '/app/leave', label: 'Leave', icon: 'event_busy', superAdminOnly: false },
+    { path: '/app/events', label: 'Calendar', icon: 'event', superAdminOnly: false },
+    { path: '/app/approvals', label: 'Approvals', icon: 'approval', superAdminOnly: false },
+    { path: '/app/reports', label: 'Reports', icon: 'assessment', superAdminOnly: false },
+    { path: '/app/notifications', label: 'Notifications', icon: 'notifications', superAdminOnly: false },
+    { path: '/app/audit-logs', label: 'Audit Logs', icon: 'history', superAdminOnly: false },
+    { path: '/app/system-settings', label: 'Settings', icon: 'settings', superAdminOnly: false },
+    { path: '/app/maintenance', label: 'Maintenance', icon: 'build', superAdminOnly: false },
+    { path: '/app/backup', label: 'Backup', icon: 'cloud_upload', superAdminOnly: false },
   ];
+
+  get navItems() {
+    return this.allNavItems.filter(item => !item.superAdminOnly || this.isSuperAdmin);
+  }
 
   constructor(
     private authService: AuthService,

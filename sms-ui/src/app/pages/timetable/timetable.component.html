@@ -73,8 +73,11 @@
                 <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">Term {{ tt.term }}</td>
                 <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ tt.slots?.length || 0 }} slots</td>
                 <td class="px-4 py-3 text-right">
-                  <button (click)="viewTimetable(tt)" class="text-sm text-blue-500 hover:text-blue-400 mr-3">View</button>
-                  <button (click)="confirmDelete(tt._id)" class="text-sm text-red-500 hover:text-red-400">Delete</button>
+                  <app-action-buttons
+                    [actions]="getTimetableActions()"
+                    [darkMode]="darkMode"
+                    (actionClick)="onTimetableAction($event, tt)">
+                  </app-action-buttons>
                 </td>
               </tr>
             }

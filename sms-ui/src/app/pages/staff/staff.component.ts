@@ -5,11 +5,12 @@ import { StaffService } from '../../shared/services/staff.service';
 import { ThemeService } from '../../shared/services/theme.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import { ViewModalComponent } from '../../shared/components/view-modal.component';
+import { ActionButtonsComponent, ActionButton, ActionType } from '../../shared/components/action-buttons/action-buttons.component';
 
 @Component({
   selector: 'app-staff',
   standalone: true,
-  imports: [CommonModule, FormsModule, ConfirmDialogComponent, ViewModalComponent],
+  imports: [CommonModule, FormsModule, ConfirmDialogComponent, ViewModalComponent, ActionButtonsComponent],
   templateUrl: './staff.component.html',
   styleUrls: ['./staff.component.css'],
 })
@@ -122,5 +123,21 @@ export class StaffComponent implements OnInit {
       });
     };
     this.showConfirm = true;
+  }
+
+  getStaffActions(): ActionButton[] {
+    return [
+      { type: 'view', tooltip: 'View Details' },
+      { type: 'edit', tooltip: 'Edit Staff' },
+      { type: 'delete', tooltip: 'Delete Staff' },
+    ];
+  }
+
+  onStaffAction(action: ActionType, staff: any) {
+    switch (action) {
+      case 'view': this.viewStaff(staff); break;
+      case 'edit': this.openModal(staff); break;
+      case 'delete': this.confirmDelete(staff); break;
+    }
   }
 }

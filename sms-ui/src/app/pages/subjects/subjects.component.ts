@@ -5,11 +5,13 @@ import { SubjectService } from '../../shared/services/subject.service';
 import { ClassService } from '../../shared/services/class.service';
 import { StaffService } from '../../shared/services/staff.service';
 import { ThemeService } from '../../shared/services/theme.service';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
+import { ActionButtonsComponent, ActionButton, ActionType } from '../../shared/components/action-buttons/action-buttons.component';
 
 @Component({
   selector: 'app-subjects',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ConfirmDialogComponent, ActionButtonsComponent],
   templateUrl: './subjects.component.html',
   styleUrls: ['./subjects.component.css'],
 })
@@ -24,6 +26,13 @@ export class SubjectsComponent implements OnInit {
   error = '';
   success = '';
   filterClassId = '';
+
+  // Confirm dialog
+  showConfirm = false;
+  confirmTitle = '';
+  confirmMessage = '';
+  confirmType: 'danger' | 'warning' | 'info' | 'success' = 'danger';
+  confirmAction: (() => void) | null = null;
 
   form = { name: '', code: '', classId: '', teacher: '' };
 
@@ -84,10 +93,31 @@ export class SubjectsComponent implements OnInit {
   }
 
   deleteSubject(id: string) {
-    if (!confirm('Delete this subject?')) return;
     this.subjectService.delete(id).subscribe({
-      next: () => { this.success = 'Subject deleted!'; this.loadSubjects(); setTimeout(() => (this.success = ''), 3000); },
-      error: (err: any) => { this.error = err.error?.message || 'Failed to delete'; },
+      next: () => { this.success = 'Subject deleted!'; this.loadSubjects(); this.showConfirm = false; setTimeout(() => (this.success = ''), 3000); },
+      error: (err: any) => { this.error = err.error?.message || 'Failed to delete'; this.showConfirm = false; },
     });
+  }
+
+  confirmDelete(subj: any) {
+    this.confirmTitle = 'Delete Subject';
+    this.confirmMessage = `Delete "${subj.name}"? This cannot be undone.`;
+    this.confirmType = 'danger';
+    this.confirmAction = () => this.deleteSubject(subj._id);
+    this.showConfirm = true;
+  }
+
+  getSubjectActions(): ActionButton[] {
+    return [
+      { type: 'edit', tooltip: 'Edit Subject' },
+      { type: 'delete', tooltip: 'Delete Subject' },
+    ];
+  }
+
+  onSubjectAction(action: ActionType, subj: any) {
+    switch (action) {
+      case 'edit': this.openModal(subj); break;
+      case 'delete': this.confirmDelete(subj); break;
+    }
   }
 }

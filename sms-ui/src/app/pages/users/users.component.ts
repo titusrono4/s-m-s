@@ -7,11 +7,12 @@ import { AuthService } from '../../authentication/core/auth/auth.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import { ViewModalComponent } from '../../shared/components/view-modal.component';
 import { PermissionsModalComponent } from '../../shared/components/permissions-modal.component';
+import { ActionButtonsComponent, ActionButton, ActionType } from '../../shared/components/action-buttons/action-buttons.component';
 
 @Component({
   selector: 'app-users',
   standalone: true,
-  imports: [CommonModule, FormsModule, ConfirmDialogComponent, ViewModalComponent, PermissionsModalComponent],
+  imports: [CommonModule, FormsModule, ConfirmDialogComponent, ViewModalComponent, PermissionsModalComponent, ActionButtonsComponent],
   templateUrl: './users.component.html',
   styleUrls: ['./users.component.css'],
 })
@@ -45,8 +46,17 @@ export class UsersComponent implements OnInit {
   selectedUserName = '';
   selectedUserRole = '';
 
-  roles = ['user', 'teacher', 'admin', 'super_admin'];
+  // Current user role
+  currentUserRole = '';
+  isSuperAdmin = false;
+
+  allRoles = ['user', 'teacher', 'admin', 'super_admin'];
   form = { username: '', email: '', phone_no: '', role: 'user' };
+
+  // Filter roles based on current user - super_admin only visible to super_admin
+  get roles() {
+    return this.isSuperAdmin ? this.allRoles : this.allRoles.filter(r => r !== 'super_admin');
+  }
 
   // Active user session IDs
   activeUserIds = new Set<string>();
@@ -59,6 +69,12 @@ export class UsersComponent implements OnInit {
 
   ngOnInit() {
     this.themeService.darkMode$.subscribe((d: boolean) => (this.darkMode = d));
+
+    // Get current user role
+    const currentUser = this.authService.getUser();
+    this.currentUserRole = currentUser?.role || '';
+    this.isSuperAdmin = this.currentUserRole === 'super_admin';
+
     this.loadUsers();
     this.loadActiveUserIds();
   }
@@ -186,5 +202,39 @@ export class UsersComponent implements OnInit {
   onPermissionsSaved() {
     this.success = 'Permissions updated!';
     setTimeout(() => (this.success = ''), 3000);
+  }
+
+  getUserActions(user: any): ActionButton[] {
+    return [
+      { type: 'view', tooltip: 'View Details' },
+      { type: 'edit', tooltip: 'Edit User' },
+      { type: 'approve', tooltip: 'Approve User', show: !user.isApproved },
+      { type: 'reject', tooltip: 'Reject User', show: !user.isApproved },
+      { type: 'delete', tooltip: 'Delete User' },
+      { type: 'permissions', tooltip: 'Manage Permissions' },
+    ];
+  }
+
+  onUserAction(action: ActionType, user: any) {
+    switch (action) {
+      case 'view':
+        this.viewUser(user);
+        break;
+      case 'edit':
+        this.openModal(user);
+        break;
+      case 'approve':
+        this.confirmApprove(user);
+        break;
+      case 'reject':
+        this.confirmReject(user);
+        break;
+      case 'delete':
+        this.confirmDelete(user);
+        break;
+      case 'permissions':
+        this.openPermissions(user);
+        break;
+    }
   }
 }

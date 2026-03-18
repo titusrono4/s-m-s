@@ -3,11 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ClassService } from '../../shared/services/class.service';
 import { ThemeService } from '../../shared/services/theme.service';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
+import { ActionButtonsComponent, ActionButton, ActionType } from '../../shared/components/action-buttons/action-buttons.component';
 
 @Component({
   selector: 'app-classes',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ConfirmDialogComponent, ActionButtonsComponent],
   templateUrl: './classes.component.html',
   styleUrls: ['./classes.component.css'],
 })
@@ -19,6 +21,13 @@ export class ClassesComponent implements OnInit {
   editingId: string | null = null;
   error = '';
   success = '';
+
+  // Confirm dialog
+  showConfirm = false;
+  confirmTitle = '';
+  confirmMessage = '';
+  confirmType: 'danger' | 'warning' | 'info' | 'success' = 'danger';
+  confirmAction: (() => void) | null = null;
 
   form = { name: '', section: '', academicYear: new Date().getFullYear().toString(), teacher: '' };
 
@@ -78,14 +87,36 @@ export class ClassesComponent implements OnInit {
   }
 
   deleteClass(id: string) {
-    if (!confirm('Delete this class?')) return;
     this.classService.delete(id).subscribe({
       next: () => {
         this.success = 'Class deleted!';
         this.loadClasses();
+        this.showConfirm = false;
         setTimeout(() => (this.success = ''), 3000);
       },
-      error: (err: any) => { this.error = err.error?.message || 'Failed to delete'; },
+      error: (err: any) => { this.error = err.error?.message || 'Failed to delete'; this.showConfirm = false; },
     });
+  }
+
+  confirmDelete(cls: any) {
+    this.confirmTitle = 'Delete Class';
+    this.confirmMessage = `Delete "${cls.name}"? This cannot be undone.`;
+    this.confirmType = 'danger';
+    this.confirmAction = () => this.deleteClass(cls._id);
+    this.showConfirm = true;
+  }
+
+  getClassActions(): ActionButton[] {
+    return [
+      { type: 'edit', tooltip: 'Edit Class' },
+      { type: 'delete', tooltip: 'Delete Class' },
+    ];
+  }
+
+  onClassAction(action: ActionType, cls: any) {
+    switch (action) {
+      case 'edit': this.openModal(cls); break;
+      case 'delete': this.confirmDelete(cls); break;
+    }
   }
 }

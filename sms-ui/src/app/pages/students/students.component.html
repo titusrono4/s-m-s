@@ -54,8 +54,11 @@
                 <td class="px-4 py-3 text-sm capitalize" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ stu.gender || '-' }}</td>
                 <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ stu.parentName || '-' }}</td>
                 <td class="px-4 py-3 text-right">
-                  <button (click)="openModal(stu)" class="text-sm text-blue-500 hover:text-blue-400 mr-3">Edit</button>
-                  <button (click)="deleteStudent(stu._id)" class="text-sm text-red-500 hover:text-red-400">Delete</button>
+                  <app-action-buttons
+                    [actions]="getStudentActions()"
+                    [darkMode]="darkMode"
+                    (actionClick)="onStudentAction($event, stu)">
+                  </app-action-buttons>
                 </td>
               </tr>
             }
@@ -142,4 +145,7 @@
       </div>
     </div>
   }
+
+  <app-confirm-dialog [visible]="showConfirm" [darkMode]="darkMode" [title]="confirmTitle" [message]="confirmMessage" [type]="confirmType"
+    (confirmed)="confirmAction && confirmAction()" (cancelled)="showConfirm = false"></app-confirm-dialog>
 </div>

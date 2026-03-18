@@ -6,11 +6,12 @@ import { ThemeService } from '../../shared/services/theme.service';
 import { AuthService } from '../../authentication/core/auth/auth.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import { ViewModalComponent } from '../../shared/components/view-modal.component';
+import { ActionButtonsComponent, ActionButton, ActionType } from '../../shared/components/action-buttons/action-buttons.component';
 
 @Component({
   selector: 'app-approvals',
   standalone: true,
-  imports: [CommonModule, FormsModule, ConfirmDialogComponent, ViewModalComponent],
+  imports: [CommonModule, FormsModule, ConfirmDialogComponent, ViewModalComponent, ActionButtonsComponent],
   templateUrl: './approvals.component.html',
   styleUrls: ['./approvals.component.css'],
 })
@@ -188,6 +189,34 @@ export class ApprovalsComponent implements OnInit {
       case 'rejected': return 'text-red-600';
       case 'pending': return this.darkMode ? 'text-yellow-400' : 'text-yellow-600';
       default: return '';
+    }
+  }
+
+  getPendingActions(): ActionButton[] {
+    return [
+      { type: 'view', tooltip: 'View Details' },
+      { type: 'approve', tooltip: 'Process Approval' },
+    ];
+  }
+
+  onPendingAction(action: ActionType, approval: any) {
+    switch (action) {
+      case 'view': this.viewApproval(approval); break;
+      case 'approve': this.openProcessModal(approval); break;
+    }
+  }
+
+  getAllActions(): ActionButton[] {
+    return [
+      { type: 'view', tooltip: 'View Details' },
+      { type: 'delete', tooltip: 'Delete Approval' },
+    ];
+  }
+
+  onAllAction(action: ActionType, approval: any) {
+    switch (action) {
+      case 'view': this.viewApproval(approval); break;
+      case 'delete': this.confirmDelete(approval._id); break;
     }
   }
 }

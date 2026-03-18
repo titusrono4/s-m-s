@@ -7,11 +7,12 @@ import { ClassService } from '../../shared/services/class.service';
 import { ThemeService } from '../../shared/services/theme.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import { ViewModalComponent } from '../../shared/components/view-modal.component';
+import { ActionButtonsComponent, ActionButton, ActionType } from '../../shared/components/action-buttons/action-buttons.component';
 
 @Component({
   selector: 'app-payments',
   standalone: true,
-  imports: [CommonModule, FormsModule, ConfirmDialogComponent, ViewModalComponent],
+  imports: [CommonModule, FormsModule, ConfirmDialogComponent, ViewModalComponent, ActionButtonsComponent],
   templateUrl: './payments.component.html',
   styleUrls: ['./payments.component.css'],
 })
@@ -268,6 +269,36 @@ export class PaymentsComponent implements OnInit {
       case 'pending': return 'bg-gray-100 text-gray-800';
       case 'refunded': return 'bg-red-100 text-red-800';
       default: return 'bg-gray-100 text-gray-800';
+    }
+  }
+
+  getPaymentActions(): ActionButton[] {
+    return [
+      { type: 'view', tooltip: 'View Details' },
+      { type: 'edit', tooltip: 'Edit Payment' },
+      { type: 'delete', tooltip: 'Delete Payment' },
+    ];
+  }
+
+  onPaymentAction(action: ActionType, payment: any) {
+    switch (action) {
+      case 'view': this.viewPayment(payment); break;
+      case 'edit': this.openModal(payment); break;
+      case 'delete': this.confirmDeletePayment(payment._id); break;
+    }
+  }
+
+  getFeeActions(): ActionButton[] {
+    return [
+      { type: 'edit', tooltip: 'Edit Fee' },
+      { type: 'delete', tooltip: 'Delete Fee' },
+    ];
+  }
+
+  onFeeAction(action: ActionType, fee: any) {
+    switch (action) {
+      case 'edit': this.openFeeModal(fee); break;
+      case 'delete': this.confirmDeleteFee(fee._id); break;
     }
   }
 }

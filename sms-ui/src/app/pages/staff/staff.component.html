@@ -46,10 +46,12 @@
               <td class="px-4 py-3 text-sm capitalize" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ staff.staffType }}</td>
               <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ staff.department || '-' }}</td>
               <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ staff.phone || '-' }}</td>
-              <td class="px-4 py-3 text-right space-x-2">
-                <button (click)="viewStaff(staff)" class="text-sm text-indigo-500 hover:text-indigo-400">View</button>
-                <button (click)="openModal(staff)" class="text-sm text-blue-500 hover:text-blue-400">Edit</button>
-                <button (click)="confirmDelete(staff)" class="text-sm text-red-500 hover:text-red-400">Delete</button>
+              <td class="px-4 py-3 text-right">
+                <app-action-buttons
+                  [actions]="getStaffActions()"
+                  [darkMode]="darkMode"
+                  (actionClick)="onStaffAction($event, staff)">
+                </app-action-buttons>
               </td>
             </tr>
           }

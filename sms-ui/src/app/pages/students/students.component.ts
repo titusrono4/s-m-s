@@ -4,11 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { StudentService } from '../../shared/services/student.service';
 import { ClassService } from '../../shared/services/class.service';
 import { ThemeService } from '../../shared/services/theme.service';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
+import { ActionButtonsComponent, ActionButton, ActionType } from '../../shared/components/action-buttons/action-buttons.component';
 
 @Component({
   selector: 'app-students',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ConfirmDialogComponent, ActionButtonsComponent],
   templateUrl: './students.component.html',
   styleUrls: ['./students.component.css'],
 })
@@ -23,6 +25,13 @@ export class StudentsComponent implements OnInit {
   success = '';
   filterClassId = '';
   searchTerm = '';
+
+  // Confirm dialog
+  showConfirm = false;
+  confirmTitle = '';
+  confirmMessage = '';
+  confirmType: 'danger' | 'warning' | 'info' | 'success' = 'danger';
+  confirmAction: (() => void) | null = null;
 
   form = {
     firstName: '', lastName: '', admissionNumber: '', classId: '',
@@ -88,10 +97,31 @@ export class StudentsComponent implements OnInit {
   }
 
   deleteStudent(id: string) {
-    if (!confirm('Delete this student?')) return;
     this.studentService.delete(id).subscribe({
-      next: () => { this.success = 'Student deleted!'; this.loadStudents(); setTimeout(() => (this.success = ''), 3000); },
-      error: (err: any) => { this.error = err.error?.message || 'Failed to delete'; },
+      next: () => { this.success = 'Student deleted!'; this.loadStudents(); this.showConfirm = false; setTimeout(() => (this.success = ''), 3000); },
+      error: (err: any) => { this.error = err.error?.message || 'Failed to delete'; this.showConfirm = false; },
     });
+  }
+
+  confirmDelete(stu: any) {
+    this.confirmTitle = 'Delete Student';
+    this.confirmMessage = `Delete "${stu.firstName} ${stu.lastName}"? This cannot be undone.`;
+    this.confirmType = 'danger';
+    this.confirmAction = () => this.deleteStudent(stu._id);
+    this.showConfirm = true;
+  }
+
+  getStudentActions(): ActionButton[] {
+    return [
+      { type: 'edit', tooltip: 'Edit Student' },
+      { type: 'delete', tooltip: 'Delete Student' },
+    ];
+  }
+
+  onStudentAction(action: ActionType, stu: any) {
+    switch (action) {
+      case 'edit': this.openModal(stu); break;
+      case 'delete': this.confirmDelete(stu); break;
+    }
   }
 }

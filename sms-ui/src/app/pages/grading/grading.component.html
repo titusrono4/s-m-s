@@ -31,8 +31,11 @@
               }
             </div>
             <div class="flex gap-2">
-              <button (click)="openModal(scale)" class="text-sm text-blue-500 hover:text-blue-400">Edit</button>
-              <button (click)="deleteScale(scale._id)" class="text-sm text-red-500 hover:text-red-400">Delete</button>
+              <app-action-buttons
+                [actions]="getScaleActions()"
+                [darkMode]="darkMode"
+                (actionClick)="onScaleAction($event, scale)">
+              </app-action-buttons>
             </div>
           </div>
           <div class="overflow-x-auto">
@@ -138,4 +141,7 @@
       </div>
     </div>
   }
+
+  <app-confirm-dialog [visible]="showConfirm" [darkMode]="darkMode" [title]="confirmTitle" [message]="confirmMessage" [type]="confirmType"
+    (confirmed)="confirmAction && confirmAction()" (cancelled)="showConfirm = false"></app-confirm-dialog>
 </div>
