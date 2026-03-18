@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Schema as MongooseSchema } from 'mongoose';
+import { Document, Schema as MongooseSchema, Types } from 'mongoose';
 
 export type ApprovalDocument = Approval & Document;
 
@@ -41,7 +41,7 @@ export class ApprovalStep {
   role!: string;
 
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User', required: false })
-  approvedBy?: MongooseSchema.Types.ObjectId;
+  approvedBy?: Types.ObjectId;
 
   @Prop({ type: String, enum: StepStatus, default: StepStatus.PENDING })
   status!: string;
@@ -64,10 +64,10 @@ export const ApprovalStepSchema = SchemaFactory.createForClass(ApprovalStep);
 @Schema()
 export class Approval {
   @Prop({ required: true, type: MongooseSchema.Types.ObjectId, ref: 'Organization', index: true })
-  organizationId!: MongooseSchema.Types.ObjectId;
+  organizationId!: Types.ObjectId;
 
   @Prop({ required: true, type: MongooseSchema.Types.ObjectId, ref: 'OrganizationBranch', index: true })
-  branchId!: MongooseSchema.Types.ObjectId;
+  branchId!: Types.ObjectId;
 
   @Prop({ required: true, type: String, enum: ApprovalType })
   type!: string;
@@ -80,14 +80,14 @@ export class Approval {
 
   // Reference to the entity being approved (e.g., examId, studentId, leaveRequestId)
   @Prop({ type: MongooseSchema.Types.ObjectId, required: false, index: true })
-  entityId?: MongooseSchema.Types.ObjectId;
+  entityId?: Types.ObjectId;
 
   // The collection/model name of the entity (e.g., 'Exam', 'Student', 'Leave')
   @Prop({ required: false })
   entityType?: string;
 
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User', required: true })
-  submittedBy!: MongooseSchema.Types.ObjectId;
+  submittedBy!: Types.ObjectId;
 
   @Prop({ type: Object, required: false })
   metadata?: Record<string, any>;
@@ -114,7 +114,7 @@ export class Approval {
   cancelledReason?: string;
 
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User', required: false })
-  cancelledBy?: MongooseSchema.Types.ObjectId;
+  cancelledBy?: Types.ObjectId;
 
   @Prop({ default: false })
   isDeleted?: boolean;

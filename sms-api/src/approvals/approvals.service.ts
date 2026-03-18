@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model } from 'mongoose';
+import * as mongoose from 'mongoose';
 import { Approval, ApprovalDocument, ApprovalStatus, ApprovalPriority } from './entities/approval.schema';
 import { CreateApprovalDto, ApproveRejectDto, CancelApprovalDto, ApprovalQueryDto } from './dto/create-approval.dto';
 
@@ -40,9 +41,9 @@ export class ApprovalsService {
       title: dto.title,
       description: dto.description,
       metadata: dto.metadata,
-      organizationId: new Types.ObjectId(organizationId),
-      branchId: new Types.ObjectId(branchId),
-      submittedBy: new Types.ObjectId(userId),
+      organizationId: new mongoose.Types.ObjectId(organizationId),
+      branchId: new mongoose.Types.ObjectId(branchId),
+      submittedBy: new mongoose.Types.ObjectId(userId),
       steps,
       currentStep: 0,
       status: ApprovalStatus.PENDING,
@@ -50,7 +51,7 @@ export class ApprovalsService {
     };
 
     if (dto.entityId) {
-      approvalData.entityId = new Types.ObjectId(dto.entityId);
+      approvalData.entityId = new mongoose.Types.ObjectId(dto.entityId);
     }
     if (dto.entityType) {
       approvalData.entityType = dto.entityType;
@@ -64,15 +65,15 @@ export class ApprovalsService {
 
   async findAll(organizationId: string, branchId: string, filters: ApprovalQueryDto): Promise<ApprovalDocument[]> {
     const query: any = {
-      organizationId: new Types.ObjectId(organizationId),
-      branchId: new Types.ObjectId(branchId),
+      organizationId: new mongoose.Types.ObjectId(organizationId),
+      branchId: new mongoose.Types.ObjectId(branchId),
       isDeleted: { $ne: true },
     };
     if (filters.type) query.type = filters.type;
     if (filters.status) query.status = filters.status;
     if (filters.priority) query.priority = filters.priority;
-    if (filters.submittedBy) query.submittedBy = new Types.ObjectId(filters.submittedBy);
-    if (filters.entityId) query.entityId = new Types.ObjectId(filters.entityId);
+    if (filters.submittedBy) query.submittedBy = new mongoose.Types.ObjectId(filters.submittedBy);
+    if (filters.entityId) query.entityId = new mongoose.Types.ObjectId(filters.entityId);
     if (filters.entityType) query.entityType = filters.entityType;
 
     return this.approvalModel.find(query)
@@ -86,12 +87,14 @@ export class ApprovalsService {
   async findPendingForUser(organizationId: string, branchId: string, userRole: string): Promise<ApprovalDocument[]> {
     const isSuperAdmin = userRole === 'super_admin';
 
-    const all = await this.approvalModel.find({
-      organizationId: new Types.ObjectId(organizationId),
-      branchId: new Types.ObjectId(branchId),
+    const filter: any = {
+      organizationId: new mongoose.Types.ObjectId(organizationId),
+      branchId: new mongoose.Types.ObjectId(branchId),
       isDeleted: { $ne: true },
       status: { $in: [ApprovalStatus.PENDING, ApprovalStatus.IN_PROGRESS] },
-    })
+    };
+
+    const all = await this.approvalModel.find(filter)
       .populate('submittedBy', 'username email role')
       .populate('steps.approvedBy', 'username email role')
       .sort({ priority: -1, dueDate: 1, createdAt: -1 })
@@ -106,7 +109,7 @@ export class ApprovalsService {
 
   async findByEntity(entityId: string, entityType?: string): Promise<ApprovalDocument[]> {
     const query: any = {
-      entityId: new Types.ObjectId(entityId),
+      entityId: new mongoose.Types.ObjectId(entityId),
       isDeleted: { $ne: true },
     };
     if (entityType) query.entityType = entityType;
@@ -119,12 +122,14 @@ export class ApprovalsService {
   }
 
   async findBySubmitter(organizationId: string, branchId: string, userId: string): Promise<ApprovalDocument[]> {
-    return this.approvalModel.find({
-      organizationId: new Types.ObjectId(organizationId),
-      branchId: new Types.ObjectId(branchId),
-      submittedBy: new Types.ObjectId(userId),
+    const filter: any = {
+      organizationId: new mongoose.Types.ObjectId(organizationId),
+      branchId: new mongoose.Types.ObjectId(branchId),
+      submittedBy: new mongoose.Types.ObjectId(userId),
       isDeleted: { $ne: true },
-    })
+    };
+
+    return this.approvalModel.find(filter)
       .populate('submittedBy', 'username email role')
       .populate('steps.approvedBy', 'username email role')
       .sort({ createdAt: -1 })
@@ -163,7 +168,7 @@ export class ApprovalsService {
     }
 
     step.status = dto.action;
-    step.approvedBy = new Types.ObjectId(userId) as any;
+    step.approvedBy = new mongoose.Types.ObjectId(userId) as any;
     step.comment = dto.comment;
     step.actionDate = new Date();
 
@@ -211,7 +216,7 @@ export class ApprovalsService {
 
     approval.status = ApprovalStatus.CANCELLED;
     approval.cancelledReason = dto.reason;
-    approval.cancelledBy = new Types.ObjectId(userId) as any;
+    approval.cancelledBy = new mongoose.Types.ObjectId(userId) as any;
 
     await approval.save();
     return this.findOne(id);
@@ -228,8 +233,8 @@ export class ApprovalsService {
     byPriority: Record<string, number>;
   }> {
     const baseQuery = {
-      organizationId: new Types.ObjectId(organizationId),
-      branchId: new Types.ObjectId(branchId),
+      organizationId: new mongoose.Types.ObjectId(organizationId),
+      branchId: new mongoose.Types.ObjectId(branchId),
       isDeleted: { $ne: true },
     };
 
@@ -253,7 +258,7 @@ export class ApprovalsService {
     const priorityMap = Object.fromEntries(priorityCounts.map(p => [p._id, p.count]));
 
     return {
-      total: Object.values(statusMap).reduce((a, b) => a + b, 0),
+      total: (Object.values(statusMap) as number[]).reduce((a, b) => a + b, 0),
       pending: statusMap[ApprovalStatus.PENDING] || 0,
       inProgress: statusMap[ApprovalStatus.IN_PROGRESS] || 0,
       approved: statusMap[ApprovalStatus.APPROVED] || 0,
