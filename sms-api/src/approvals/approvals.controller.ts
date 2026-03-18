@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Delete, Body, Param, Query, UseGuards, Request, Patch } from '@nestjs/common';
 import { ApprovalsService } from './approvals.service';
-import { CreateApprovalDto, ApproveRejectDto } from './dto/create-approval.dto';
+import { CreateApprovalDto, ApproveRejectDto, CancelApprovalDto, ApprovalQueryDto } from './dto/create-approval.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -26,10 +26,9 @@ export class ApprovalsController {
   findAll(
     @Param('organizationId') organizationId: string,
     @Param('branchId') branchId: string,
-    @Query('type') type?: string,
-    @Query('status') status?: string,
+    @Query() query: ApprovalQueryDto,
   ) {
-    return this.approvalsService.findAll(organizationId, branchId, { type, status });
+    return this.approvalsService.findAll(organizationId, branchId, query);
   }
 
   @Get('pending')
@@ -39,6 +38,32 @@ export class ApprovalsController {
     @Request() req: any,
   ) {
     return this.approvalsService.findPendingForUser(organizationId, branchId, req.user.role);
+  }
+
+  @Get('my-submissions')
+  findMySubmissions(
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Request() req: any,
+  ) {
+    return this.approvalsService.findBySubmitter(organizationId, branchId, req.user._id);
+  }
+
+  @Get('stats')
+  @Roles(Role.Admin, Role.SuperAdmin)
+  getStats(
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+  ) {
+    return this.approvalsService.getApprovalStats(organizationId, branchId);
+  }
+
+  @Get('entity/:entityId')
+  findByEntity(
+    @Param('entityId') entityId: string,
+    @Query('entityType') entityType?: string,
+  ) {
+    return this.approvalsService.findByEntity(entityId, entityType);
   }
 
   @Get(':id')
@@ -53,7 +78,17 @@ export class ApprovalsController {
     @Body() dto: ApproveRejectDto,
     @Request() req: any,
   ) {
-    return this.approvalsService.processStep(id, req.user._id, dto);
+    return this.approvalsService.processStep(id, req.user._id, req.user.role, dto);
+  }
+
+  @Patch(':id/cancel')
+  @Roles(Role.Admin, Role.SuperAdmin)
+  cancel(
+    @Param('id') id: string,
+    @Body() dto: CancelApprovalDto,
+    @Request() req: any,
+  ) {
+    return this.approvalsService.cancel(id, req.user._id, dto);
   }
 
   @Delete(':id')

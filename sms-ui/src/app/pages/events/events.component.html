@@ -1,16 +1,43 @@
 <div>
+  <!-- Header -->
   <div class="flex items-center justify-between mb-6">
     <div>
-      <h2 class="text-2xl font-bold" [class]="darkMode ? 'text-white' : 'text-gray-800'">Calendar</h2>
-      <p class="text-sm mt-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Manage events and academic years</p>
+      <h2 class="text-2xl font-bold" [class]="darkMode ? 'text-white' : 'text-gray-800'">Events & Calendar</h2>
+      <p class="text-sm mt-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Manage events, calendar, and academic years</p>
     </div>
   </div>
 
+  <!-- Alerts -->
   @if (error) {
-    <div class="mb-4 p-3 rounded-lg bg-red-100 text-red-800 text-sm">{{ error }}</div>
+    <div class="mb-4 p-3 rounded-lg bg-red-100 text-red-800 text-sm flex justify-between items-center">
+      <span>{{ error }}</span>
+      <button (click)="error = ''" class="text-red-600 hover:text-red-800 font-bold ml-2">x</button>
+    </div>
   }
   @if (success) {
     <div class="mb-4 p-3 rounded-lg bg-green-100 text-green-800 text-sm">{{ success }}</div>
+  }
+
+  <!-- Stats Cards -->
+  @if (stats) {
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div class="rounded-xl p-4" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+        <p class="text-xs font-medium" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Total Events</p>
+        <p class="text-2xl font-bold mt-1" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ stats.total }}</p>
+      </div>
+      <div class="rounded-xl p-4" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+        <p class="text-xs font-medium" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Upcoming</p>
+        <p class="text-2xl font-bold mt-1 text-blue-600">{{ stats.upcoming }}</p>
+      </div>
+      <div class="rounded-xl p-4" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+        <p class="text-xs font-medium" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">This Month</p>
+        <p class="text-2xl font-bold mt-1 text-green-600">{{ stats.thisMonth }}</p>
+      </div>
+      <div class="rounded-xl p-4" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+        <p class="text-xs font-medium" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">This Week</p>
+        <p class="text-2xl font-bold mt-1 text-purple-600">{{ stats.thisWeek }}</p>
+      </div>
+    </div>
   }
 
   <!-- Tabs -->
@@ -25,77 +52,335 @@
     </button>
   </div>
 
-  <!-- Events Tab -->
+  <!-- ======================== EVENTS TAB ======================== -->
   @if (activeTab === 'events') {
-    <div class="flex justify-between items-center mb-4">
-      <div class="flex gap-2">
-        <select [(ngModel)]="filterEventType" (ngModelChange)="loadEvents()"
-          class="px-3 py-2 rounded-lg border text-sm outline-none"
-          [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
-          <option value="">All Types</option>
-          @for (type of eventTypes; track type) {
-            <option [value]="type">{{ type }}</option>
-          }
-        </select>
+    <!-- Toolbar: View Switcher + Filters + Add Button -->
+    <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+      <!-- View Switcher -->
+      <div class="flex rounded-lg overflow-hidden border" [class]="darkMode ? 'border-slate-600' : 'border-gray-300'">
+        <button (click)="switchView('calendar')" class="px-3 py-1.5 text-xs font-medium transition-colors"
+          [class]="viewMode === 'calendar'
+            ? 'bg-blue-600 text-white'
+            : (darkMode ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-white text-gray-600 hover:bg-gray-50')">
+          Calendar
+        </button>
+        <button (click)="switchView('list')" class="px-3 py-1.5 text-xs font-medium transition-colors border-x"
+          [class]="viewMode === 'list'
+            ? 'bg-blue-600 text-white border-blue-600'
+            : (darkMode ? 'bg-slate-700 text-slate-300 hover:bg-slate-600 border-slate-600' : 'bg-white text-gray-600 hover:bg-gray-50 border-gray-300')">
+          List
+        </button>
+        <button (click)="switchView('upcoming')" class="px-3 py-1.5 text-xs font-medium transition-colors"
+          [class]="viewMode === 'upcoming'
+            ? 'bg-blue-600 text-white'
+            : (darkMode ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-white text-gray-600 hover:bg-gray-50')">
+          Upcoming
+        </button>
       </div>
-      @if (hasPermission(Permission.CREATE_EVENT)) {
-      <button (click)="openEventModal()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700">
-        + Add Event
-      </button>
-      }
-    </div>
 
-    <div class="rounded-xl overflow-hidden" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
-      @if (loading) {
-        <div class="p-8 text-center" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Loading...</div>
-      } @else if (events.length === 0) {
-        <div class="p-8 text-center" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">No events found.</div>
-      } @else {
-        <div class="overflow-x-auto">
-          <table class="w-full">
-            <thead>
-              <tr [class]="darkMode ? 'bg-slate-700/50 text-slate-300' : 'bg-gray-50 text-gray-600'">
-                <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Title</th>
-                <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Type</th>
-                <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Start Date</th>
-                <th class="text-left px-4 py-3 text-xs font-semibold uppercase">End Date</th>
-                <th class="text-right px-4 py-3 text-xs font-semibold uppercase">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (event of events; track event._id) {
-                <tr class="border-t transition-colors" [class]="darkMode ? 'border-slate-700 hover:bg-slate-700/30' : 'border-gray-100 hover:bg-gray-50'">
-                  <td class="px-4 py-3 text-sm font-medium" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ event.title }}</td>
-                  <td class="px-4 py-3">
-                    <span class="px-2 py-1 text-xs font-medium rounded-full" [class]="getEventTypeClass(event.eventType)">{{ event.eventType }}</span>
-                  </td>
-                  <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ event.startDate | date:'mediumDate' }}</td>
-                  <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ event.endDate | date:'mediumDate' }}</td>
-                  <td class="px-4 py-3 text-right">
-                    @if (hasPermission(Permission.EDIT_EVENT)) {
-                    <button (click)="openEventModal(event)" class="text-blue-600 hover:text-blue-800 text-sm mr-2">Edit</button>
-                    }
-                    @if (hasPermission(Permission.DELETE_EVENT)) {
-                    <button (click)="deleteEvent(event._id)" class="text-red-600 hover:text-red-800 text-sm">Delete</button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+      <!-- Filters (List view only) -->
+      @if (viewMode === 'list') {
+        <div class="flex gap-2 flex-wrap flex-1 justify-center">
+          <input [(ngModel)]="searchQuery" (keyup.enter)="applyFilters()" placeholder="Search events..."
+            class="px-3 py-1.5 rounded-lg border text-sm outline-none w-48"
+            [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-400' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'" />
+          <select [(ngModel)]="filters.eventType" (ngModelChange)="applyFilters()"
+            class="px-3 py-1.5 rounded-lg border text-sm outline-none"
+            [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+            <option [ngValue]="undefined">All Types</option>
+            @for (type of eventTypes; track type) {
+              <option [value]="type">{{ formatEventType(type) }}</option>
+            }
+          </select>
+          <select [(ngModel)]="filters.status" (ngModelChange)="applyFilters()"
+            class="px-3 py-1.5 rounded-lg border text-sm outline-none"
+            [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+            <option [ngValue]="undefined">All Statuses</option>
+            @for (status of eventStatuses; track status) {
+              <option [value]="status">{{ status | titlecase }}</option>
+            }
+          </select>
+          <select [(ngModel)]="filters.priority" (ngModelChange)="applyFilters()"
+            class="px-3 py-1.5 rounded-lg border text-sm outline-none"
+            [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+            <option [ngValue]="undefined">All Priorities</option>
+            @for (p of priorities; track p) {
+              <option [value]="p">{{ p | titlecase }}</option>
+            }
+          </select>
+          @if (filters.eventType || filters.status || filters.priority || searchQuery) {
+            <button (click)="clearFilters()" class="text-xs text-red-500 hover:text-red-700 px-2">Clear</button>
+          }
         </div>
       }
+
+      @if (hasPermission(Permission.CREATE_EVENT)) {
+        <button (click)="openEventModal()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 whitespace-nowrap">
+          + Add Event
+        </button>
+      }
     </div>
+
+    <!-- ==================== CALENDAR VIEW ==================== -->
+    @if (viewMode === 'calendar') {
+      <div class="rounded-xl overflow-hidden" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+        <!-- Calendar Header (Navigation) -->
+        <div class="flex justify-between items-center p-4 border-b" [class]="darkMode ? 'border-slate-700' : 'border-gray-200'">
+          <button (click)="previousMonth()" class="p-2 rounded-lg transition-colors"
+            [class]="darkMode ? 'hover:bg-slate-700 text-slate-300' : 'hover:bg-gray-100 text-gray-600'">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <div class="flex items-center gap-3">
+            <h3 class="text-lg font-semibold" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ currentMonthYear }}</h3>
+            <button (click)="goToToday()" class="text-xs px-2 py-1 rounded border transition-colors"
+              [class]="darkMode ? 'border-slate-600 text-slate-300 hover:bg-slate-700' : 'border-gray-300 text-gray-600 hover:bg-gray-50'">Today</button>
+          </div>
+          <button (click)="nextMonth()" class="p-2 rounded-lg transition-colors"
+            [class]="darkMode ? 'hover:bg-slate-700 text-slate-300' : 'hover:bg-gray-100 text-gray-600'">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        @if (loading) {
+          <div class="p-12 text-center" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Loading calendar...</div>
+        } @else {
+          <!-- Day Headers -->
+          <div class="grid grid-cols-7">
+            @for (day of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; track day) {
+              <div class="text-center py-2 text-xs font-semibold uppercase border-b"
+                [class]="darkMode ? 'text-slate-400 border-slate-700 bg-slate-700/30' : 'text-gray-500 border-gray-200 bg-gray-50'">
+                {{ day }}
+              </div>
+            }
+          </div>
+
+          <!-- Calendar Grid -->
+          @for (week of calendarWeeks; track $index) {
+            <div class="grid grid-cols-7">
+              @for (day of week.days; track day.dayNumber + '-' + day.isCurrentMonth) {
+                <div (click)="onDayClick(day)"
+                  class="min-h-[100px] p-1.5 border-b border-r cursor-pointer transition-colors"
+                  [class]="[
+                    darkMode ? 'border-slate-700' : 'border-gray-100',
+                    day.isCurrentMonth ? (darkMode ? 'bg-slate-800' : 'bg-white') : (darkMode ? 'bg-slate-800/50' : 'bg-gray-50/50'),
+                    day.isToday ? (darkMode ? 'ring-1 ring-inset ring-blue-500' : 'ring-1 ring-inset ring-blue-400') : '',
+                    darkMode ? 'hover:bg-slate-700/50' : 'hover:bg-blue-50/50'
+                  ].join(' ')">
+                  <!-- Day Number -->
+                  <div class="flex justify-between items-start mb-1">
+                    <span class="text-xs font-medium leading-none inline-flex items-center justify-center w-6 h-6 rounded-full"
+                      [class]="[
+                        day.isToday ? 'bg-blue-600 text-white' : '',
+                        !day.isToday && day.isCurrentMonth ? (darkMode ? 'text-slate-200' : 'text-gray-800') : '',
+                        !day.isToday && !day.isCurrentMonth ? (darkMode ? 'text-slate-500' : 'text-gray-400') : ''
+                      ].join(' ')">
+                      {{ day.dayNumber }}
+                    </span>
+                    @if (day.events.length > 0) {
+                      <span class="text-[10px] font-medium px-1 rounded" [class]="darkMode ? 'text-slate-400' : 'text-gray-400'">{{ day.events.length }}</span>
+                    }
+                  </div>
+
+                  <!-- Event Dots / Chips -->
+                  <div class="space-y-0.5">
+                    @for (event of day.events; track event._id; let i = $index) {
+                      @if (i < 3) {
+                        <div (click)="openEventDetail(event); $event.stopPropagation()"
+                          class="text-[10px] leading-tight truncate rounded px-1 py-0.5 cursor-pointer"
+                          [style.background-color]="getEventColor(event) + '20'"
+                          [style.color]="getEventColor(event)"
+                          [style.border-left]="'2px solid ' + getEventColor(event)">
+                          {{ event.title }}
+                        </div>
+                      }
+                    }
+                    @if (day.events.length > 3) {
+                      <div class="text-[10px] font-medium pl-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-400'">
+                        +{{ day.events.length - 3 }} more
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        }
+      </div>
+
+      <!-- Today's Events Sidebar -->
+      @if (todayEvents.length > 0) {
+        <div class="mt-6 rounded-xl p-4" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+          <h4 class="text-sm font-semibold mb-3" [class]="darkMode ? 'text-white' : 'text-gray-900'">Today's Events</h4>
+          <div class="space-y-2">
+            @for (event of todayEvents; track event._id) {
+              <div (click)="openEventDetail(event)" class="flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-colors"
+                [class]="darkMode ? 'hover:bg-slate-700' : 'hover:bg-gray-50'">
+                <div class="w-1 h-8 rounded-full" [style.background-color]="getEventColor(event)"></div>
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-medium truncate" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ event.title }}</p>
+                  <p class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+                    {{ event.isAllDay ? 'All Day' : (event.startTime || '') + ' - ' + (event.endTime || '') }}
+                  </p>
+                </div>
+                <span class="px-2 py-0.5 text-[10px] font-medium rounded-full" [class]="getStatusClass(event.status)">
+                  {{ event.status }}
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    }
+
+    <!-- ==================== LIST VIEW ==================== -->
+    @if (viewMode === 'list') {
+      <div class="rounded-xl overflow-hidden" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+        @if (loading) {
+          <div class="p-8 text-center" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Loading...</div>
+        } @else if (events.length === 0) {
+          <div class="p-8 text-center" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">No events found.</div>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full">
+              <thead>
+                <tr [class]="darkMode ? 'bg-slate-700/50 text-slate-300' : 'bg-gray-50 text-gray-600'">
+                  <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Title</th>
+                  <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Type</th>
+                  <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Status</th>
+                  <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Priority</th>
+                  <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Start Date</th>
+                  <th class="text-left px-4 py-3 text-xs font-semibold uppercase">End Date</th>
+                  <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Visibility</th>
+                  <th class="text-right px-4 py-3 text-xs font-semibold uppercase">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (event of events; track event._id) {
+                  <tr class="border-t transition-colors cursor-pointer"
+                    [class]="darkMode ? 'border-slate-700 hover:bg-slate-700/30' : 'border-gray-100 hover:bg-gray-50'"
+                    (click)="openEventDetail(event)">
+                    <td class="px-4 py-3">
+                      <div class="flex items-center gap-2">
+                        <div class="w-2 h-2 rounded-full flex-shrink-0" [style.background-color]="getEventColor(event)"></div>
+                        <span class="text-sm font-medium" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ event.title }}</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3">
+                      <span class="px-2 py-1 text-xs font-medium rounded-full" [class]="getEventTypeClass(event.eventType)">{{ formatEventType(event.eventType) }}</span>
+                    </td>
+                    <td class="px-4 py-3">
+                      <span class="px-2 py-1 text-xs font-medium rounded-full" [class]="getStatusClass(event.status)">{{ event.status }}</span>
+                    </td>
+                    <td class="px-4 py-3">
+                      <span class="px-2 py-1 text-xs font-medium rounded-full" [class]="getPriorityClass(event.priority)">{{ event.priority }}</span>
+                    </td>
+                    <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ event.startDate | date:'mediumDate' }}</td>
+                    <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ event.endDate | date:'mediumDate' }}</td>
+                    <td class="px-4 py-3 text-sm capitalize" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ event.visibility }}</td>
+                    <td class="px-4 py-3 text-right" (click)="$event.stopPropagation()">
+                      @if (hasPermission(Permission.EDIT_EVENT)) {
+                        <button (click)="openEventModal(event)" class="text-blue-600 hover:text-blue-800 text-sm mr-2">Edit</button>
+                      }
+                      @if (hasPermission(Permission.DELETE_EVENT)) {
+                        <button (click)="deleteEvent(event._id)" class="text-red-600 hover:text-red-800 text-sm">Delete</button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          @if (totalPages > 1) {
+            <div class="flex justify-between items-center px-4 py-3 border-t" [class]="darkMode ? 'border-slate-700' : 'border-gray-200'">
+              <p class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+                Showing page {{ currentPage }} of {{ totalPages }} ({{ totalEvents }} events)
+              </p>
+              <div class="flex gap-1">
+                <button (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1"
+                  class="px-3 py-1 text-xs rounded border transition-colors disabled:opacity-40"
+                  [class]="darkMode ? 'border-slate-600 text-slate-300 hover:bg-slate-700' : 'border-gray-300 text-gray-600 hover:bg-gray-50'">
+                  Previous
+                </button>
+                <button (click)="goToPage(currentPage + 1)" [disabled]="currentPage === totalPages"
+                  class="px-3 py-1 text-xs rounded border transition-colors disabled:opacity-40"
+                  [class]="darkMode ? 'border-slate-600 text-slate-300 hover:bg-slate-700' : 'border-gray-300 text-gray-600 hover:bg-gray-50'">
+                  Next
+                </button>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    }
+
+    <!-- ==================== UPCOMING VIEW ==================== -->
+    @if (viewMode === 'upcoming') {
+      <div class="space-y-3">
+        @if (upcomingEvents.length === 0) {
+          <div class="p-8 text-center rounded-xl" [class]="darkMode ? 'bg-slate-800 text-slate-400 border border-slate-700' : 'bg-white text-gray-500 border border-gray-200'">
+            No upcoming events in the next 30 days.
+          </div>
+        }
+        @for (event of upcomingEvents; track event._id) {
+          <div (click)="openEventDetail(event)" class="rounded-xl p-4 cursor-pointer transition-colors"
+            [class]="darkMode ? 'bg-slate-800 border border-slate-700 hover:bg-slate-700/60' : 'bg-white border border-gray-200 shadow-sm hover:shadow-md'">
+            <div class="flex items-start gap-4">
+              <!-- Date Badge -->
+              <div class="flex-shrink-0 w-14 text-center rounded-lg p-2" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-100'">
+                <p class="text-[10px] uppercase font-semibold" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+                  {{ event.startDate | date:'MMM' }}
+                </p>
+                <p class="text-xl font-bold" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+                  {{ event.startDate | date:'d' }}
+                </p>
+              </div>
+              <!-- Event Info -->
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="text-sm font-semibold" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ event.title }}</h4>
+                  <span class="px-2 py-0.5 text-[10px] font-medium rounded-full" [class]="getEventTypeClass(event.eventType)">{{ formatEventType(event.eventType) }}</span>
+                  <span class="px-2 py-0.5 text-[10px] font-medium rounded-full" [class]="getStatusClass(event.status)">{{ event.status }}</span>
+                  <span class="px-2 py-0.5 text-[10px] font-medium rounded-full" [class]="getPriorityClass(event.priority)">{{ event.priority }}</span>
+                </div>
+                @if (event.description) {
+                  <p class="text-xs mt-1 line-clamp-2" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">{{ event.description }}</p>
+                }
+                <div class="flex items-center gap-4 mt-2 text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+                  <span>{{ event.startDate | date:'mediumDate' }} - {{ event.endDate | date:'mediumDate' }}</span>
+                  @if (event.location?.name) {
+                    <span>{{ event.location?.name }}</span>
+                  }
+                  @if (event.requiresRsvp) {
+                    <span class="text-blue-500">RSVP Required</span>
+                  }
+                </div>
+              </div>
+              <!-- Quick Actions -->
+              <div class="flex gap-2 flex-shrink-0" (click)="$event.stopPropagation()">
+                @if (event.requiresRsvp) {
+                  <button (click)="rsvpEvent(event)" class="px-3 py-1 text-xs rounded-lg bg-blue-600 text-white hover:bg-blue-700">RSVP</button>
+                }
+                @if (hasPermission(Permission.EDIT_EVENT)) {
+                  <button (click)="openEventModal(event)" class="text-blue-600 hover:text-blue-800 text-xs">Edit</button>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
   }
 
-  <!-- Academic Years Tab -->
+  <!-- ======================== ACADEMIC YEARS TAB ======================== -->
   @if (activeTab === 'years') {
     @if (hasPermission(Permission.MANAGE_ACADEMIC_YEARS)) {
-    <div class="flex justify-end mb-4">
-      <button (click)="openYearModal()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700">
-        + Add Academic Year
-      </button>
-    </div>
+      <div class="flex justify-end mb-4">
+        <button (click)="openYearModal()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700">
+          + Add Academic Year
+        </button>
+      </div>
     }
 
     <div class="grid gap-4">
@@ -127,11 +412,11 @@
             </div>
             <div class="flex gap-2">
               @if (hasPermission(Permission.MANAGE_ACADEMIC_YEARS)) {
-              @if (!year.isCurrent) {
-                <button (click)="setCurrent(year._id)" class="text-green-600 hover:text-green-800 text-sm">Set Current</button>
-              }
-              <button (click)="openYearModal(year)" class="text-blue-600 hover:text-blue-800 text-sm">Edit</button>
-              <button (click)="deleteYear(year._id)" class="text-red-600 hover:text-red-800 text-sm">Delete</button>
+                @if (!year.isCurrent) {
+                  <button (click)="setCurrent(year._id)" class="text-green-600 hover:text-green-800 text-sm">Set Current</button>
+                }
+                <button (click)="openYearModal(year)" class="text-blue-600 hover:text-blue-800 text-sm">Edit</button>
+                <button (click)="deleteYear(year._id)" class="text-red-600 hover:text-red-800 text-sm">Delete</button>
               }
             </div>
           </div>
@@ -145,117 +430,453 @@
     </div>
   }
 
-  <!-- Modal -->
-  @if (showModal) {
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div class="w-full max-w-lg rounded-xl p-6 max-h-[90vh] overflow-y-auto" [class]="darkMode ? 'bg-slate-800' : 'bg-white'">
-        @if (modalType === 'event') {
-          <h3 class="text-lg font-semibold mb-4" [class]="darkMode ? 'text-white' : 'text-gray-900'">
-            {{ editingId ? 'Edit Event' : 'Add Event' }}
-          </h3>
-          <div class="space-y-4">
-            <div>
-              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Title</label>
-              <input [(ngModel)]="eventForm.title"
-                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+  <!-- ======================== EVENT DETAIL MODAL ======================== -->
+  @if (showEventDetail && selectedEvent) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" (click)="closeEventDetail()">
+      <div (click)="$event.stopPropagation()" class="w-full max-w-xl rounded-xl p-6 max-h-[90vh] overflow-y-auto"
+        [class]="darkMode ? 'bg-slate-800' : 'bg-white'">
+        <!-- Header -->
+        <div class="flex justify-between items-start mb-4">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-lg font-semibold" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ selectedEvent.title }}</h3>
+              <span class="px-2 py-0.5 text-xs font-medium rounded-full" [class]="getEventTypeClass(selectedEvent.eventType)">{{ formatEventType(selectedEvent.eventType) }}</span>
             </div>
+          </div>
+          <button (click)="closeEventDetail()" class="p-1 rounded-lg transition-colors"
+            [class]="darkMode ? 'text-slate-400 hover:bg-slate-700' : 'text-gray-400 hover:bg-gray-100'">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Status / Priority / Visibility row -->
+        <div class="flex flex-wrap gap-2 mb-4">
+          <span class="px-2 py-1 text-xs font-medium rounded-full" [class]="getStatusClass(selectedEvent.status)">{{ selectedEvent.status | titlecase }}</span>
+          <span class="px-2 py-1 text-xs font-medium rounded-full" [class]="getPriorityClass(selectedEvent.priority)">{{ selectedEvent.priority | titlecase }} Priority</span>
+          <span class="px-2 py-1 text-xs font-medium rounded-full" [class]="darkMode ? 'bg-slate-700 text-slate-300' : 'bg-gray-100 text-gray-700'">{{ selectedEvent.visibility | titlecase }}</span>
+        </div>
+
+        <!-- Description -->
+        @if (selectedEvent.description) {
+          <p class="text-sm mb-4" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ selectedEvent.description }}</p>
+        }
+
+        <!-- Details grid -->
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div>
+            <p class="text-xs font-medium" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Start</p>
+            <p class="text-sm" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+              {{ selectedEvent.startDate | date:'mediumDate' }}
+              @if (!selectedEvent.isAllDay && selectedEvent.startTime) { at {{ selectedEvent.startTime }} }
+            </p>
+          </div>
+          <div>
+            <p class="text-xs font-medium" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">End</p>
+            <p class="text-sm" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+              {{ selectedEvent.endDate | date:'mediumDate' }}
+              @if (!selectedEvent.isAllDay && selectedEvent.endTime) { at {{ selectedEvent.endTime }} }
+            </p>
+          </div>
+        </div>
+
+        <!-- Location -->
+        @if (selectedEvent.location?.name || selectedEvent.location?.address) {
+          <div class="mb-4 p-3 rounded-lg" [class]="darkMode ? 'bg-slate-700/50' : 'bg-gray-50'">
+            <p class="text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Location</p>
+            @if (selectedEvent.location?.name) {
+              <p class="text-sm font-medium" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ selectedEvent.location?.name }}</p>
+            }
+            @if (selectedEvent.location?.room) {
+              <p class="text-xs" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">Room: {{ selectedEvent.location?.room }}</p>
+            }
+            @if (selectedEvent.location?.address) {
+              <p class="text-xs" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ selectedEvent.location?.address }}</p>
+            }
+            @if (selectedEvent.location?.isOnline && selectedEvent.location?.meetingLink) {
+              <a [href]="selectedEvent.location?.meetingLink" target="_blank" class="text-xs text-blue-500 hover:underline mt-1 inline-block">Join Online Meeting</a>
+            }
+          </div>
+        }
+
+        <!-- Target Audiences -->
+        @if (selectedEvent.targetAudiences?.length) {
+          <div class="mb-4">
+            <p class="text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Target Audience</p>
+            <div class="flex flex-wrap gap-1">
+              @for (audience of selectedEvent.targetAudiences; track audience) {
+                <span class="px-2 py-0.5 text-xs rounded-full" [class]="darkMode ? 'bg-slate-700 text-slate-300' : 'bg-gray-100 text-gray-600'">{{ audience | titlecase }}</span>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- RSVP info -->
+        @if (selectedEvent.requiresRsvp) {
+          <div class="mb-4 p-3 rounded-lg border" [class]="darkMode ? 'bg-slate-700/50 border-slate-600' : 'bg-blue-50 border-blue-200'">
+            <div class="flex justify-between items-center">
+              <div>
+                <p class="text-xs font-medium text-blue-600">RSVP Required</p>
+                @if (selectedEvent.maxParticipants) {
+                  <p class="text-xs" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">
+                    {{ selectedEvent.participants?.length || 0 }} / {{ selectedEvent.maxParticipants }} spots
+                  </p>
+                }
+              </div>
+              <button (click)="rsvpEvent(selectedEvent)" class="px-3 py-1.5 text-xs rounded-lg bg-blue-600 text-white hover:bg-blue-700">RSVP Now</button>
+            </div>
+          </div>
+        }
+
+        <!-- Status Update + Actions -->
+        <div class="flex justify-between items-center pt-4 border-t" [class]="darkMode ? 'border-slate-700' : 'border-gray-200'">
+          @if (hasPermission(Permission.EDIT_EVENT)) {
+            <select (change)="updateEventStatus(selectedEvent, $any($event.target).value)"
+              class="px-2 py-1 rounded border text-xs outline-none"
+              [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'"
+              [value]="selectedEvent.status">
+              @for (status of eventStatuses; track status) {
+                <option [value]="status">{{ status | titlecase }}</option>
+              }
+            </select>
+          } @else {
+            <div></div>
+          }
+          <div class="flex gap-2">
+            @if (hasPermission(Permission.EDIT_EVENT)) {
+              <button (click)="closeEventDetail(); openEventModal(selectedEvent)" class="px-3 py-1.5 text-xs rounded-lg bg-blue-600 text-white hover:bg-blue-700">Edit</button>
+            }
+            @if (hasPermission(Permission.DELETE_EVENT)) {
+              <button (click)="deleteEvent(selectedEvent._id); closeEventDetail()" class="px-3 py-1.5 text-xs rounded-lg bg-red-600 text-white hover:bg-red-700">Delete</button>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ======================== CREATE/EDIT EVENT MODAL ======================== -->
+  @if (showModal && modalType === 'event') {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+      <div class="w-full max-w-2xl rounded-xl p-6 max-h-[90vh] overflow-y-auto" [class]="darkMode ? 'bg-slate-800' : 'bg-white'">
+        <h3 class="text-lg font-semibold mb-4" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+          {{ editingId ? 'Edit Event' : 'Add Event' }}
+        </h3>
+
+        <div class="space-y-4">
+          <!-- Title -->
+          <div>
+            <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Title *</label>
+            <input [(ngModel)]="eventForm.title" placeholder="Event title"
+              class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+              [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+          </div>
+
+          <!-- Type + Status + Visibility row -->
+          <div class="grid grid-cols-3 gap-3">
             <div>
-              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Type</label>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Type *</label>
               <select [(ngModel)]="eventForm.eventType"
                 class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
                 [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
                 @for (type of eventTypes; track type) {
-                  <option [value]="type">{{ type }}</option>
+                  <option [value]="type">{{ formatEventType(type) }}</option>
                 }
               </select>
             </div>
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Start Date</label>
-                <input type="date" [(ngModel)]="eventForm.startDate"
-                  class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-                  [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
-              </div>
-              <div>
-                <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">End Date</label>
-                <input type="date" [(ngModel)]="eventForm.endDate"
-                  class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-                  [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
-              </div>
-            </div>
             <div>
-              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Description</label>
-              <textarea [(ngModel)]="eventForm.description" rows="3"
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Status</label>
+              <select [(ngModel)]="eventForm.status"
                 class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'"></textarea>
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+                @for (status of eventStatuses; track status) {
+                  <option [value]="status">{{ status | titlecase }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Visibility</label>
+              <select [(ngModel)]="eventForm.visibility"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+                @for (vis of eventVisibilities; track vis) {
+                  <option [value]="vis">{{ vis | titlecase }}</option>
+                }
+              </select>
             </div>
           </div>
-          <div class="flex justify-end gap-3 mt-6">
-            <button (click)="closeModal()" class="px-4 py-2 text-sm font-medium rounded-lg"
-              [class]="darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100'">Cancel</button>
-            <button (click)="saveEvent()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700">
-              {{ editingId ? 'Update' : 'Create' }}
-            </button>
-          </div>
-        } @else {
-          <h3 class="text-lg font-semibold mb-4" [class]="darkMode ? 'text-white' : 'text-gray-900'">
-            {{ editingId ? 'Edit Academic Year' : 'Add Academic Year' }}
-          </h3>
-          <div class="space-y-4">
+
+          <!-- Dates -->
+          <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Name (e.g. 2024)</label>
-              <input [(ngModel)]="yearForm.name"
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Start Date *</label>
+              <input type="date" [(ngModel)]="eventForm.startDate"
                 class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
                 [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
             </div>
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Start Date</label>
-                <input type="date" [(ngModel)]="yearForm.startDate"
-                  class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-                  [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">End Date *</label>
+              <input type="date" [(ngModel)]="eventForm.endDate"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+            </div>
+          </div>
+
+          <!-- All Day toggle + Time fields -->
+          <div>
+            <div class="flex items-center gap-2 mb-2">
+              <input type="checkbox" [(ngModel)]="eventForm.isAllDay" id="isAllDay" class="w-4 h-4" />
+              <label for="isAllDay" class="text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">All Day Event</label>
+            </div>
+            @if (!eventForm.isAllDay) {
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Start Time</label>
+                  <input type="time" [(ngModel)]="eventForm.startTime"
+                    class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                    [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">End Time</label>
+                  <input type="time" [(ngModel)]="eventForm.endTime"
+                    class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                    [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+                </div>
               </div>
-              <div>
-                <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">End Date</label>
-                <input type="date" [(ngModel)]="yearForm.endDate"
-                  class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-                  [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
-              </div>
+            }
+          </div>
+
+          <!-- Description -->
+          <div>
+            <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Description</label>
+            <textarea [(ngModel)]="eventForm.description" rows="3" placeholder="Event description..."
+              class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+              [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'"></textarea>
+          </div>
+
+          <!-- Priority + Color + Academic Year row -->
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Priority</label>
+              <select [(ngModel)]="eventForm.priority"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+                @for (p of priorities; track p) {
+                  <option [value]="p">{{ p | titlecase }}</option>
+                }
+              </select>
             </div>
             <div>
-              <div class="flex items-center justify-between mb-2">
-                <label class="text-xs font-medium" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Terms</label>
-                <button (click)="addTerm()" class="text-xs text-blue-600 hover:text-blue-800">+ Add Term</button>
-              </div>
-              @for (term of yearForm.terms; track $index; let i = $index) {
-                <div class="grid grid-cols-4 gap-2 mb-2">
-                  <input [(ngModel)]="term.name" placeholder="Term name"
-                    class="px-2 py-1 rounded border text-xs outline-none"
-                    [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300'" />
-                  <input type="date" [(ngModel)]="term.startDate"
-                    class="px-2 py-1 rounded border text-xs outline-none"
-                    [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300'" />
-                  <input type="date" [(ngModel)]="term.endDate"
-                    class="px-2 py-1 rounded border text-xs outline-none"
-                    [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300'" />
-                  <button (click)="removeTerm(i)" class="text-red-500 text-xs">Remove</button>
-                </div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Color</label>
+              <input type="color" [(ngModel)]="eventForm.color"
+                class="w-full h-[38px] rounded-lg border cursor-pointer"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600' : 'bg-white border-gray-300'" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Academic Year</label>
+              <select [(ngModel)]="eventForm.academicYearId"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+                <option value="">None</option>
+                @for (year of academicYears; track year._id) {
+                  <option [value]="year._id">{{ year.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <!-- Target Audience -->
+          <div>
+            <label class="block text-xs font-medium mb-2" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Target Audience</label>
+            <div class="flex flex-wrap gap-2">
+              @for (audience of targetAudiences; track audience) {
+                <button (click)="toggleAudience(audience)" class="px-3 py-1 text-xs rounded-full border transition-colors"
+                  [class]="isAudienceSelected(audience)
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : (darkMode ? 'border-slate-600 text-slate-300 hover:bg-slate-700' : 'border-gray-300 text-gray-600 hover:bg-gray-50')">
+                  {{ audience | titlecase }}
+                </button>
               }
             </div>
+          </div>
+
+          <!-- Location Toggle -->
+          <div>
+            <div class="flex items-center gap-2 mb-2">
+              <input type="checkbox" [(ngModel)]="showLocationFields" id="hasLocation" class="w-4 h-4" />
+              <label for="hasLocation" class="text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Add Location</label>
+            </div>
+            @if (showLocationFields) {
+              <div class="grid grid-cols-2 gap-3 p-3 rounded-lg" [class]="darkMode ? 'bg-slate-700/50' : 'bg-gray-50'">
+                <div>
+                  <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Location Name</label>
+                  <input [(ngModel)]="eventForm.location!.name" placeholder="e.g. Main Hall"
+                    class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                    [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Room</label>
+                  <input [(ngModel)]="eventForm.location!.room" placeholder="e.g. Room 101"
+                    class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                    [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+                </div>
+                <div class="col-span-2">
+                  <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Address</label>
+                  <input [(ngModel)]="eventForm.location!.address" placeholder="Full address"
+                    class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                    [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+                </div>
+                <div class="col-span-2">
+                  <div class="flex items-center gap-2 mb-2">
+                    <input type="checkbox" [(ngModel)]="eventForm.location!.isOnline" id="isOnline" class="w-4 h-4" />
+                    <label for="isOnline" class="text-xs" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Online Meeting</label>
+                  </div>
+                  @if (eventForm.location?.isOnline) {
+                    <input [(ngModel)]="eventForm.location!.meetingLink" placeholder="https://meet.example.com/..."
+                      class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                      [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Recurrence Toggle -->
+          <div>
+            <div class="flex items-center gap-2 mb-2">
+              <input type="checkbox" [(ngModel)]="showRecurrenceFields" id="hasRecurrence" class="w-4 h-4" />
+              <label for="hasRecurrence" class="text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Recurring Event</label>
+            </div>
+            @if (showRecurrenceFields) {
+              <div class="grid grid-cols-2 gap-3 p-3 rounded-lg" [class]="darkMode ? 'bg-slate-700/50' : 'bg-gray-50'">
+                <div>
+                  <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Pattern</label>
+                  <select [(ngModel)]="eventForm.recurrence!.pattern"
+                    class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                    [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+                    @for (p of recurrencePatterns; track p) {
+                      <option [value]="p">{{ p | titlecase }}</option>
+                    }
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Repeat Interval</label>
+                  <input type="number" [(ngModel)]="eventForm.recurrence!.interval" [min]="1" [max]="12" placeholder="1"
+                    class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                    [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Recurrence End Date</label>
+                  <input type="date" [(ngModel)]="eventForm.recurrence!.endDate"
+                    class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                    [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Max Occurrences</label>
+                  <input type="number" [(ngModel)]="eventForm.recurrence!.occurrences" [min]="1" [max]="365" placeholder="52"
+                    class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                    [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- RSVP Toggle -->
+          <div class="grid grid-cols-2 gap-3">
             <div class="flex items-center gap-2">
-              <input type="checkbox" [(ngModel)]="yearForm.isCurrent" id="isCurrent" class="w-4 h-4" />
-              <label for="isCurrent" class="text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Set as current year</label>
+              <input type="checkbox" [(ngModel)]="eventForm.requiresRsvp" id="requiresRsvp" class="w-4 h-4" />
+              <label for="requiresRsvp" class="text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Require RSVP</label>
+            </div>
+            @if (eventForm.requiresRsvp) {
+              <div>
+                <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Max Participants</label>
+                <input type="number" [(ngModel)]="eventForm.maxParticipants" [min]="1" placeholder="Unlimited"
+                  class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                  [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+              </div>
+            }
+          </div>
+
+          <!-- Internal Notes -->
+          <div>
+            <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Internal Notes (not visible to students/parents)</label>
+            <textarea [(ngModel)]="eventForm.internalNotes" rows="2" placeholder="Admin-only notes..."
+              class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+              [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'"></textarea>
+          </div>
+        </div>
+
+        <!-- Modal Actions -->
+        <div class="flex justify-end gap-3 mt-6 pt-4 border-t" [class]="darkMode ? 'border-slate-700' : 'border-gray-200'">
+          <button (click)="closeModal()" class="px-4 py-2 text-sm font-medium rounded-lg"
+            [class]="darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100'">Cancel</button>
+          <button (click)="saveEvent()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700">
+            {{ editingId ? 'Update' : 'Create' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ======================== ACADEMIC YEAR MODAL ======================== -->
+  @if (showModal && modalType === 'year') {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+      <div class="w-full max-w-lg rounded-xl p-6 max-h-[90vh] overflow-y-auto" [class]="darkMode ? 'bg-slate-800' : 'bg-white'">
+        <h3 class="text-lg font-semibold mb-4" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+          {{ editingId ? 'Edit Academic Year' : 'Add Academic Year' }}
+        </h3>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Name (e.g. 2024)</label>
+            <input [(ngModel)]="yearForm.name"
+              class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+              [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Start Date</label>
+              <input type="date" [(ngModel)]="yearForm.startDate"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">End Date</label>
+              <input type="date" [(ngModel)]="yearForm.endDate"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
             </div>
           </div>
-          <div class="flex justify-end gap-3 mt-6">
-            <button (click)="closeModal()" class="px-4 py-2 text-sm font-medium rounded-lg"
-              [class]="darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100'">Cancel</button>
-            <button (click)="saveYear()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700">
-              {{ editingId ? 'Update' : 'Create' }}
-            </button>
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-medium" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Terms</label>
+              <button (click)="addTerm()" class="text-xs text-blue-600 hover:text-blue-800">+ Add Term</button>
+            </div>
+            @for (term of yearForm.terms; track $index; let i = $index) {
+              <div class="grid grid-cols-4 gap-2 mb-2">
+                <input [(ngModel)]="term.name" placeholder="Term name"
+                  class="px-2 py-1 rounded border text-xs outline-none"
+                  [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300'" />
+                <input type="date" [(ngModel)]="term.startDate"
+                  class="px-2 py-1 rounded border text-xs outline-none"
+                  [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300'" />
+                <input type="date" [(ngModel)]="term.endDate"
+                  class="px-2 py-1 rounded border text-xs outline-none"
+                  [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300'" />
+                <button (click)="removeTerm(i)" class="text-red-500 text-xs">Remove</button>
+              </div>
+            }
           </div>
-        }
+          <div class="flex items-center gap-2">
+            <input type="checkbox" [(ngModel)]="yearForm.isCurrent" id="isCurrent" class="w-4 h-4" />
+            <label for="isCurrent" class="text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Set as current year</label>
+          </div>
+        </div>
+        <div class="flex justify-end gap-3 mt-6">
+          <button (click)="closeModal()" class="px-4 py-2 text-sm font-medium rounded-lg"
+            [class]="darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100'">Cancel</button>
+          <button (click)="saveYear()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700">
+            {{ editingId ? 'Update' : 'Create' }}
+          </button>
+        </div>
       </div>
     </div>
   }

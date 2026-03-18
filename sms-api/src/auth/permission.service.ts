@@ -11,7 +11,11 @@ export class PermissionService {
     @InjectModel(Permission.name) private permissionModel: Model<PermissionDocument>,
   ) {}
 
-  async getPermissionsByUserId(userId: string): Promise<string[]> {
+  async getPermissionsByUserId(userId: string, role?: string): Promise<string[]> {
+    // Super admin has all permissions
+    if (role === Role.SuperAdmin) {
+      return Object.values(SchoolPermission);
+    }
     const doc = await this.permissionModel.findOne(({ userId: new Types.ObjectId(userId) } as any)).lean<Permission>();
     return doc?.permissions || [];
   }

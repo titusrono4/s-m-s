@@ -26,7 +26,7 @@ export class PermissionController {
 
   @Get('me')
   async getMyPermissions(@Request() req: any) {
-    const permissions = await this.permissionService.getPermissionsByUserId(req.user._id);
+    const permissions = await this.permissionService.getPermissionsByUserId(req.user._id, req.user.role);
     return { permissions, role: req.user.role };
   }
 
