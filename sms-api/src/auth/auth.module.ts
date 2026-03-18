@@ -12,6 +12,7 @@ import { User, UserSchema } from './entities/user.schema';
 import { UserSession, UserSessionSchema } from './entities/user-session.schema';
 import { Permission, PermissionSchema } from './entities/permission.schema';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { UserSessionService } from '../user-session/user-session.service';
 
 @Global()
 @Module({
@@ -33,7 +34,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     PassportModule.register({ defaultStrategy: 'jwt' }),
   ],
   controllers: [AuthController, PermissionController],
-  providers: [AuthService, PermissionService, JwtStrategy],
+  providers: [AuthService, PermissionService, JwtStrategy, UserSessionService],
   exports: [AuthService, PermissionService],
 })
 export class AuthModule {}

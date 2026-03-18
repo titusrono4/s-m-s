@@ -1,17 +1,290 @@
-<div *ngIf="loading">Loading maintenance status...</div>
-<div *ngIf="!loading && status">
-  <div>
-    <span>Status: {{ status.enabled ? 'Enabled' : 'Disabled' }}</span>
-    <span *ngIf="status.enabledAt">(Since {{ status.enabledAt | date:'short' }})</span>
+<!-- Page Header -->
+<div class="mb-6">
+  <h2 class="text-2xl font-bold" [class]="darkMode ? 'text-white' : 'text-gray-800'">
+    Maintenance Mode
+  </h2>
+  <p class="text-sm mt-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+    Control system availability and display a maintenance notice to all users
+  </p>
+</div>
+
+<!-- Success / Error Messages -->
+<div *ngIf="successMessage" class="mb-4 p-3 rounded-lg bg-green-100 text-green-800 text-sm flex items-center gap-2">
+  <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+  </svg>
+  {{ successMessage }}
+</div>
+<div *ngIf="errorMessage" class="mb-4 p-3 rounded-lg bg-red-100 text-red-800 text-sm flex items-center gap-2">
+  <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+  </svg>
+  {{ errorMessage }}
+</div>
+
+<!-- Loading Skeleton -->
+<div *ngIf="loading" class="space-y-4">
+  <div class="rounded-xl p-6 animate-pulse"
+       [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+    <div class="h-5 w-48 rounded mb-4" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-200'"></div>
+    <div class="h-4 w-72 rounded mb-2" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-200'"></div>
+    <div class="h-4 w-60 rounded" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-200'"></div>
   </div>
-  <div>
-    <span>Message: {{ status.message }}</span>
+</div>
+
+<div *ngIf="!loading" class="space-y-6">
+  <!-- Status Overview Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <!-- Current Status -->
+    <div class="rounded-xl p-5 transition-colors"
+         [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-sm font-medium" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">System Status</p>
+          <p class="text-lg font-bold mt-1" [class]="status.enabled
+              ? 'text-amber-500'
+              : (darkMode ? 'text-green-400' : 'text-green-600')">
+            {{ status.enabled ? 'Under Maintenance' : 'Operational' }}
+          </p>
+        </div>
+        <div class="w-12 h-12 rounded-lg flex items-center justify-center"
+             [class]="status.enabled
+              ? (darkMode ? 'bg-amber-900/40 text-amber-400' : 'bg-amber-100 text-amber-600')
+              : (darkMode ? 'bg-green-900/40 text-green-400' : 'bg-green-100 text-green-600')">
+          <svg *ngIf="!status.enabled" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <svg *ngIf="status.enabled" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Duration -->
+    <div class="rounded-xl p-5 transition-colors"
+         [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-sm font-medium" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+            {{ status.enabled ? 'Downtime Duration' : 'Last Updated' }}
+          </p>
+          <p class="text-lg font-bold mt-1" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+            {{ status.enabled ? getUptime() : (status.updatedAt ? (status.updatedAt | date:'medium') : '—') }}
+          </p>
+        </div>
+        <div class="w-12 h-12 rounded-lg flex items-center justify-center"
+             [class]="darkMode ? 'bg-blue-900/40 text-blue-400' : 'bg-blue-100 text-blue-600'">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Started At -->
+    <div class="rounded-xl p-5 transition-colors"
+         [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-sm font-medium" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+            {{ status.enabled ? 'Started At' : 'User Access' }}
+          </p>
+          <p class="text-lg font-bold mt-1" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+            {{ status.enabled ? (status.enabledAt | date:'medium') : 'Full Access' }}
+          </p>
+        </div>
+        <div class="w-12 h-12 rounded-lg flex items-center justify-center"
+             [class]="darkMode ? 'bg-purple-900/40 text-purple-400' : 'bg-purple-100 text-purple-600'">
+          <svg *ngIf="status.enabled" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+          </svg>
+          <svg *ngIf="!status.enabled" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+        </div>
+      </div>
+    </div>
   </div>
-  <div *ngIf="!status.enabled">
-    <input [(ngModel)]="customMessage" placeholder="Maintenance message">
-    <button (click)="enable()">Enable Maintenance</button>
+
+  <!-- Active Maintenance Banner (when enabled) -->
+  <div *ngIf="status.enabled" class="rounded-xl p-5 border-2 border-amber-400/50 transition-colors"
+       [class]="darkMode ? 'bg-amber-900/20' : 'bg-amber-50'">
+    <div class="flex items-start gap-4">
+      <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-amber-500 text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+      </div>
+      <div class="flex-1">
+        <h3 class="text-base font-semibold" [class]="darkMode ? 'text-amber-300' : 'text-amber-800'">
+          Maintenance Mode is Active
+        </h3>
+        <p class="text-sm mt-1" [class]="darkMode ? 'text-amber-400/80' : 'text-amber-700'">
+          Users are currently seeing the following message:
+        </p>
+        <div class="mt-3 px-4 py-3 rounded-lg text-sm font-medium"
+             [class]="darkMode ? 'bg-slate-800/60 text-slate-200 border border-slate-700' : 'bg-white text-gray-700 border border-amber-200'">
+          "{{ status.message || 'The system is currently under maintenance.' }}"
+        </div>
+        <div class="mt-4 flex items-center gap-3">
+          <button *ngIf="!showConfirmDisable" (click)="showConfirmDisable = true"
+                  class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors bg-green-600 text-white hover:bg-green-700">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+            End Maintenance
+          </button>
+          <!-- Confirmation -->
+          <div *ngIf="showConfirmDisable" class="flex items-center gap-2">
+            <span class="text-sm font-medium" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">Are you sure?</span>
+            <button (click)="disable()" [disabled]="toggling"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg transition-colors bg-green-600 text-white hover:bg-green-700">
+              <svg *ngIf="toggling" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+              </svg>
+              {{ toggling ? 'Disabling...' : 'Yes, bring system online' }}
+            </button>
+            <button (click)="showConfirmDisable = false"
+                    class="px-3 py-2 text-sm font-medium rounded-lg transition-colors"
+                    [class]="darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100'">
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
-  <div *ngIf="status.enabled">
-    <button (click)="disable()">Disable Maintenance</button>
+
+  <!-- Enable Maintenance Card (when disabled) -->
+  <div *ngIf="!status.enabled" class="rounded-xl p-6 transition-colors"
+       [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+    <div class="flex items-start gap-5">
+      <!-- Icon -->
+      <div class="w-14 h-14 rounded-xl flex items-center justify-center shrink-0"
+           [class]="darkMode ? 'bg-amber-900/40 text-amber-400' : 'bg-amber-100 text-amber-600'">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+      </div>
+      <!-- Content -->
+      <div class="flex-1">
+        <h3 class="text-lg font-semibold" [class]="darkMode ? 'text-white' : 'text-gray-800'">
+          Enable Maintenance Mode
+        </h3>
+        <p class="text-sm mt-1 mb-4" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+          Put the system into maintenance mode. All users will be shown a maintenance notice and won't be able to access the application until maintenance is complete.
+        </p>
+
+        <!-- Message Input -->
+        <div class="mb-4">
+          <label class="block text-sm font-medium mb-1.5"
+                 [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">
+            Maintenance Message <span class="font-normal" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'">(optional)</span>
+          </label>
+          <textarea [(ngModel)]="customMessage"
+                    placeholder="e.g. We are performing scheduled maintenance. The system will be back online shortly."
+                    rows="3"
+                    class="w-full px-3 py-2.5 rounded-lg border text-sm outline-none resize-none transition-colors"
+                    [class]="darkMode
+                      ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500 focus:border-blue-500'
+                      : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'">
+          </textarea>
+          <p class="text-xs mt-1" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'">
+            Leave blank to use the default message: "The system is currently undergoing scheduled maintenance. Please check back shortly."
+          </p>
+        </div>
+
+        <!-- Enable Button -->
+        <button (click)="enable()" [disabled]="toggling"
+                class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg transition-colors"
+                [class]="toggling
+                  ? 'bg-amber-400 text-white cursor-not-allowed'
+                  : 'bg-amber-500 text-white hover:bg-amber-600'">
+          <svg *ngIf="toggling" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+          </svg>
+          <svg *ngIf="!toggling" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/>
+          </svg>
+          {{ toggling ? 'Enabling...' : 'Enable Maintenance Mode' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Information Card -->
+  <div class="rounded-xl p-6 transition-colors"
+       [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+    <div class="flex items-center gap-2 mb-4">
+      <svg class="w-5 h-5" [class]="darkMode ? 'text-blue-400' : 'text-blue-600'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      <h3 class="text-base font-semibold" [class]="darkMode ? 'text-white' : 'text-gray-800'">
+        How Maintenance Mode Works
+      </h3>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="flex items-start gap-3">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
+             [class]="darkMode ? 'bg-slate-700 text-slate-400' : 'bg-gray-100 text-gray-500'">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+          </svg>
+        </div>
+        <div>
+          <p class="text-sm font-medium" [class]="darkMode ? 'text-slate-200' : 'text-gray-700'">User Access Blocked</p>
+          <p class="text-xs mt-0.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+            Regular users cannot access the system while maintenance is active.
+          </p>
+        </div>
+      </div>
+      <div class="flex items-start gap-3">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
+             [class]="darkMode ? 'bg-slate-700 text-slate-400' : 'bg-gray-100 text-gray-500'">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+          </svg>
+        </div>
+        <div>
+          <p class="text-sm font-medium" [class]="darkMode ? 'text-slate-200' : 'text-gray-700'">Admin Access Retained</p>
+          <p class="text-xs mt-0.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+            Administrators can still access the dashboard and manage settings.
+          </p>
+        </div>
+      </div>
+      <div class="flex items-start gap-3">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
+             [class]="darkMode ? 'bg-slate-700 text-slate-400' : 'bg-gray-100 text-gray-500'">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+          </svg>
+        </div>
+        <div>
+          <p class="text-sm font-medium" [class]="darkMode ? 'text-slate-200' : 'text-gray-700'">Custom Message</p>
+          <p class="text-xs mt-0.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+            Your maintenance message is displayed to users who try to access the system.
+          </p>
+        </div>
+      </div>
+      <div class="flex items-start gap-3">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
+             [class]="darkMode ? 'bg-slate-700 text-slate-400' : 'bg-gray-100 text-gray-500'">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <div>
+          <p class="text-sm font-medium" [class]="darkMode ? 'text-slate-200' : 'text-gray-700'">Instant Toggle</p>
+          <p class="text-xs mt-0.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+            Changes take effect immediately across the entire system.
+          </p>
+        </div>
+      </div>
+    </div>
   </div>
 </div>

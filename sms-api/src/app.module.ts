@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AuditLogInterceptor } from './audit-log/audit-log.interceptor';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -20,6 +22,8 @@ import { ExamsModule } from './exams/exams.module';
 import { EventsModule } from './events/events.module';
 import { DisciplineModule } from './discipline/discipline.module';
 import { LeaveModule } from './leave/leave.module';
+
+import { UserSessionModule } from './user-session/user-session.module';
 
 @Module({
   imports: [
@@ -48,6 +52,7 @@ import { LeaveModule } from './leave/leave.module';
     EventsModule,
     DisciplineModule,
     LeaveModule,
+    UserSessionModule,
     // System modules
     require('./audit-log/audit-log.module').AuditLogModule,
     require('./system-settings/system-settings.module').SystemSettingsModule,
@@ -56,6 +61,12 @@ import { LeaveModule } from './leave/leave.module';
     require('./backup/backup.module').BackupModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: AuditLogInterceptor,
+    },
+  ],
 })
 export class AppModule {}

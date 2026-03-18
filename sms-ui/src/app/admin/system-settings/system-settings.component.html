@@ -1,21 +1,441 @@
-<div *ngIf="loading">Loading system settings...</div>
-<div *ngIf="!loading && settings">
-  <form (ngSubmit)="save()">
-    <label>
-      Enable Notifications
-      <input type="checkbox" [(ngModel)]="settings.enableNotifications" name="enableNotifications">
-    </label>
-    <br>
-    <label>
-      Maintenance Mode
-      <input type="checkbox" [(ngModel)]="settings.maintenanceMode" name="maintenanceMode">
-    </label>
-    <br>
-    <label>
-      Maintenance Message
-      <input type="text" [(ngModel)]="settings.maintenanceMessage" name="maintenanceMessage">
-    </label>
-    <br>
-    <button type="submit">Save</button>
-  </form>
+<!-- Page Header -->
+<div class="mb-6">
+  <h2 class="text-2xl font-bold" [class]="darkMode ? 'text-white' : 'text-gray-800'">
+    System Settings
+  </h2>
+  <p class="text-sm mt-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+    Configure your branch's school details, preferences, and payment methods
+  </p>
+</div>
+
+<!-- Success / Error Messages -->
+<div *ngIf="successMessage" class="mb-4 p-3 rounded-lg bg-green-100 text-green-800 text-sm flex items-center gap-2">
+  <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+  </svg>
+  {{ successMessage }}
+</div>
+<div *ngIf="errorMessage" class="mb-4 p-3 rounded-lg bg-red-100 text-red-800 text-sm flex items-center gap-2">
+  <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+  </svg>
+  {{ errorMessage }}
+</div>
+
+<!-- Loading Skeleton -->
+<div *ngIf="loading" class="space-y-4">
+  <div class="rounded-xl p-6 animate-pulse"
+       [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+    <div class="h-5 w-40 rounded mb-4" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-200'"></div>
+    <div class="grid grid-cols-2 gap-4">
+      <div class="h-10 rounded" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-200'"></div>
+      <div class="h-10 rounded" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-200'"></div>
+      <div class="h-10 rounded" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-200'"></div>
+      <div class="h-10 rounded" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-200'"></div>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="!loading" class="space-y-6">
+  <!-- Tabs -->
+  <div class="flex gap-1 p-1 rounded-xl"
+       [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-gray-100'">
+    <button (click)="activeTab = 'school'"
+            class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg transition-colors"
+            [class]="activeTab === 'school'
+              ? (darkMode ? 'bg-slate-700 text-white shadow' : 'bg-white text-gray-900 shadow-sm')
+              : (darkMode ? 'text-slate-400 hover:text-white' : 'text-gray-500 hover:text-gray-700')">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+      </svg>
+      School Details
+    </button>
+    <button (click)="activeTab = 'general'"
+            class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg transition-colors"
+            [class]="activeTab === 'general'
+              ? (darkMode ? 'bg-slate-700 text-white shadow' : 'bg-white text-gray-900 shadow-sm')
+              : (darkMode ? 'text-slate-400 hover:text-white' : 'text-gray-500 hover:text-gray-700')">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+      </svg>
+      General
+    </button>
+    <button (click)="activeTab = 'payments'"
+            class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg transition-colors"
+            [class]="activeTab === 'payments'
+              ? (darkMode ? 'bg-slate-700 text-white shadow' : 'bg-white text-gray-900 shadow-sm')
+              : (darkMode ? 'text-slate-400 hover:text-white' : 'text-gray-500 hover:text-gray-700')">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+      </svg>
+      Payments
+    </button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SCHOOL DETAILS TAB                          -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'school'" class="rounded-xl p-6 transition-colors"
+       [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+    <div class="flex items-center gap-2 mb-6">
+      <div class="w-9 h-9 rounded-lg flex items-center justify-center"
+           [class]="darkMode ? 'bg-blue-900/40 text-blue-400' : 'bg-blue-100 text-blue-600'">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+        </svg>
+      </div>
+      <div>
+        <h3 class="text-base font-semibold" [class]="darkMode ? 'text-white' : 'text-gray-800'">School Information</h3>
+        <p class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Basic details about your school branch</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <!-- School Name -->
+      <div>
+        <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">School Name</label>
+        <input type="text" [(ngModel)]="settings.schoolName" placeholder="e.g. Greenfield Academy"
+               class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+               [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500 focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'">
+      </div>
+      <!-- School Motto -->
+      <div>
+        <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">School Motto</label>
+        <input type="text" [(ngModel)]="settings.schoolMotto" placeholder="e.g. Excellence in Education"
+               class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+               [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500 focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'">
+      </div>
+      <!-- Email -->
+      <div>
+        <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Email Address</label>
+        <input type="email" [(ngModel)]="settings.schoolEmail" placeholder="info@school.ac.ke"
+               class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+               [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500 focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'">
+      </div>
+      <!-- Phone -->
+      <div>
+        <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Phone Number</label>
+        <input type="tel" [(ngModel)]="settings.schoolPhone" placeholder="+254 700 000 000"
+               class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+               [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500 focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'">
+      </div>
+      <!-- Website -->
+      <div>
+        <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Website</label>
+        <input type="url" [(ngModel)]="settings.schoolWebsite" placeholder="https://www.school.ac.ke"
+               class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+               [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500 focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'">
+      </div>
+      <!-- Postal Code -->
+      <div>
+        <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Postal Code</label>
+        <input type="text" [(ngModel)]="settings.postalCode" placeholder="P.O. Box 12345"
+               class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+               [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500 focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'">
+      </div>
+      <!-- Address (full width) -->
+      <div class="sm:col-span-2">
+        <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Physical Address</label>
+        <input type="text" [(ngModel)]="settings.schoolAddress" placeholder="e.g. Ngong Road, Nairobi"
+               class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+               [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500 focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'">
+      </div>
+      <!-- County -->
+      <div>
+        <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">County / Region</label>
+        <input type="text" [(ngModel)]="settings.county" placeholder="e.g. Nairobi"
+               class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+               [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500 focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'">
+      </div>
+      <!-- Country -->
+      <div>
+        <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Country</label>
+        <input type="text" [(ngModel)]="settings.country" placeholder="e.g. Kenya"
+               class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+               [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500 focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'">
+      </div>
+      <!-- Logo URL -->
+      <div class="sm:col-span-2">
+        <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">School Logo URL</label>
+        <input type="url" [(ngModel)]="settings.schoolLogo" placeholder="https://example.com/logo.png"
+               class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+               [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500 focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'">
+        <p class="text-xs mt-1" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'">Used on invoices, reports, and letterheads.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- GENERAL SETTINGS TAB                        -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'general'" class="space-y-6">
+    <!-- Locale & Dates -->
+    <div class="rounded-xl p-6 transition-colors"
+         [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+      <div class="flex items-center gap-2 mb-6">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center"
+             [class]="darkMode ? 'bg-purple-900/40 text-purple-400' : 'bg-purple-100 text-purple-600'">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-base font-semibold" [class]="darkMode ? 'text-white' : 'text-gray-800'">Locale & Format</h3>
+          <p class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Language, timezone, date format, and currency</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Language -->
+        <div>
+          <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Language</label>
+          <select [(ngModel)]="settings.language"
+                  class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+                  [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'">
+            <option *ngFor="let l of languages" [value]="l.value">{{ l.label }}</option>
+          </select>
+        </div>
+        <!-- Timezone -->
+        <div>
+          <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Timezone</label>
+          <select [(ngModel)]="settings.timezone"
+                  class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+                  [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'">
+            <option *ngFor="let t of timezones" [value]="t.value">{{ t.label }}</option>
+          </select>
+        </div>
+        <!-- Date Format -->
+        <div>
+          <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Date Format</label>
+          <select [(ngModel)]="settings.dateFormat"
+                  class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+                  [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'">
+            <option *ngFor="let d of dateFormats" [value]="d.value">{{ d.label }}</option>
+          </select>
+        </div>
+        <!-- Currency -->
+        <div>
+          <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Currency</label>
+          <select [(ngModel)]="settings.currency"
+                  class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+                  [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'">
+            <option *ngFor="let c of currencies" [value]="c.value">{{ c.label }}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Academic Settings -->
+    <div class="rounded-xl p-6 transition-colors"
+         [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+      <div class="flex items-center gap-2 mb-6">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center"
+             [class]="darkMode ? 'bg-green-900/40 text-green-400' : 'bg-green-100 text-green-600'">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-base font-semibold" [class]="darkMode ? 'text-white' : 'text-gray-800'">Academic Settings</h3>
+          <p class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Academic year and term configuration</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Academic Year Start -->
+        <div>
+          <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Academic Year Starts</label>
+          <select [(ngModel)]="settings.academicYearStart"
+                  class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+                  [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'">
+            <option *ngFor="let m of months" [value]="m">{{ m }}</option>
+          </select>
+        </div>
+        <!-- Terms Per Year -->
+        <div>
+          <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Terms Per Year</label>
+          <select [(ngModel)]="settings.termsPerYear"
+                  class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+                  [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'">
+            <option [ngValue]="2">2 Terms</option>
+            <option [ngValue]="3">3 Terms</option>
+            <option [ngValue]="4">4 Terms (Quarters)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notifications Toggle -->
+    <div class="rounded-xl p-6 transition-colors"
+         [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg flex items-center justify-center"
+               [class]="darkMode ? 'bg-blue-900/40 text-blue-400' : 'bg-blue-100 text-blue-600'">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+            </svg>
+          </div>
+          <div>
+            <p class="text-sm font-medium" [class]="darkMode ? 'text-slate-200' : 'text-gray-700'">Enable Notifications</p>
+            <p class="text-xs mt-0.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Send system notifications to users for important events.</p>
+          </div>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input type="checkbox" [(ngModel)]="settings.enableNotifications" class="sr-only peer">
+          <div class="w-11 h-6 rounded-full peer transition-colors
+                      peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:inset-s-0.5
+                      after:rounded-full after:h-5 after:w-5 after:transition-all"
+               [class]="settings.enableNotifications
+                 ? 'bg-blue-600 after:bg-white'
+                 : (darkMode ? 'bg-slate-600 after:bg-slate-400' : 'bg-gray-300 after:bg-white')">
+          </div>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- PAYMENT METHODS TAB                         -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'payments'" class="space-y-4">
+    <div class="rounded-xl p-6 transition-colors"
+         [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+      <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-lg flex items-center justify-center"
+               [class]="darkMode ? 'bg-emerald-900/40 text-emerald-400' : 'bg-emerald-100 text-emerald-600'">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base font-semibold" [class]="darkMode ? 'text-white' : 'text-gray-800'">Payment Methods</h3>
+            <p class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Configure accepted payment methods for fees and invoices</p>
+          </div>
+        </div>
+        <button (click)="addPaymentMethod()"
+                class="px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors">
+          + Add Method
+        </button>
+      </div>
+
+      <div *ngIf="settings.paymentMethods.length === 0" class="py-10 text-center">
+        <div class="w-14 h-14 mx-auto mb-3 rounded-full flex items-center justify-center"
+             [class]="darkMode ? 'bg-slate-700' : 'bg-gray-100'">
+          <svg class="w-7 h-7" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+          </svg>
+        </div>
+        <p class="text-sm" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">No payment methods configured yet.</p>
+      </div>
+
+      <!-- Payment Method Cards -->
+      <div class="space-y-4">
+        <div *ngFor="let pm of settings.paymentMethods; let i = index"
+             class="rounded-lg p-4 border transition-colors"
+             [class]="darkMode ? 'border-slate-700 bg-slate-700/30' : 'border-gray-200 bg-gray-50'">
+
+          <!-- Header row -->
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3">
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" [(ngModel)]="pm.enabled" class="sr-only peer">
+                <div class="w-9 h-5 rounded-full peer transition-colors
+                            peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:inset-s-0.5
+                            after:rounded-full after:h-4 after:w-4 after:transition-all"
+                     [class]="pm.enabled
+                       ? 'bg-emerald-500 after:bg-white'
+                       : (darkMode ? 'bg-slate-600 after:bg-slate-400' : 'bg-gray-300 after:bg-white')">
+                </div>
+              </label>
+              <input type="text" [(ngModel)]="pm.name" placeholder="Method name"
+                     class="text-sm font-semibold bg-transparent border-none outline-none w-40"
+                     [class]="darkMode ? 'text-white placeholder-slate-500' : 'text-gray-800 placeholder-gray-400'">
+              <span class="text-xs px-2 py-0.5 rounded-full"
+                    [class]="pm.enabled
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : (darkMode ? 'bg-slate-600 text-slate-400' : 'bg-gray-200 text-gray-500')">
+                {{ pm.enabled ? 'Active' : 'Inactive' }}
+              </span>
+            </div>
+            <button (click)="removePaymentMethod(i)"
+                    class="p-1.5 rounded-lg text-xs transition-colors"
+                    [class]="darkMode ? 'text-slate-500 hover:text-red-400 hover:bg-slate-700' : 'text-gray-400 hover:text-red-500 hover:bg-gray-100'">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Fields (collapsed when disabled) -->
+          <div *ngIf="pm.enabled" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 pt-3 border-t"
+               [class]="darkMode ? 'border-slate-600' : 'border-gray-200'">
+            <!-- Paybill / Till (for M-Pesa) -->
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-600'">Paybill / Till Number</label>
+              <input type="text" [(ngModel)]="pm.paybillNumber" placeholder="e.g. 247247"
+                     class="w-full px-3 py-1.5 rounded-lg border text-sm outline-none transition-colors"
+                     [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'">
+            </div>
+            <!-- Account Name -->
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-600'">Account Name</label>
+              <input type="text" [(ngModel)]="pm.accountName" placeholder="e.g. School Fees Collection"
+                     class="w-full px-3 py-1.5 rounded-lg border text-sm outline-none transition-colors"
+                     [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'">
+            </div>
+            <!-- Account Number -->
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-600'">Account Number</label>
+              <input type="text" [(ngModel)]="pm.accountNumber" placeholder="e.g. 0123456789"
+                     class="w-full px-3 py-1.5 rounded-lg border text-sm outline-none transition-colors"
+                     [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'">
+            </div>
+            <!-- Bank Name -->
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-600'">Bank Name</label>
+              <input type="text" [(ngModel)]="pm.bankName" placeholder="e.g. Kenya Commercial Bank"
+                     class="w-full px-3 py-1.5 rounded-lg border text-sm outline-none transition-colors"
+                     [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'">
+            </div>
+            <!-- Instructions (full width) -->
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-600'">Payment Instructions</label>
+              <textarea [(ngModel)]="pm.instructions" rows="2"
+                        placeholder="Additional instructions for payers..."
+                        class="w-full px-3 py-1.5 rounded-lg border text-sm outline-none resize-none transition-colors"
+                        [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'">
+              </textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="text-xs" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'">
+      Payment methods configured here will be available for invoices and fee collection.
+    </p>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SAVE BUTTON (always visible)                -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="flex items-center justify-end gap-3 pt-2">
+    <button (click)="save()" [disabled]="saving"
+            class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-medium rounded-lg transition-colors"
+            [class]="saving
+              ? 'bg-blue-400 text-white cursor-not-allowed'
+              : 'bg-blue-600 text-white hover:bg-blue-700'">
+      <svg *ngIf="saving" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+      </svg>
+      <svg *ngIf="!saving" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+      </svg>
+      {{ saving ? 'Saving...' : 'Save Settings' }}
+    </button>
+  </div>
 </div>

@@ -1,22 +1,409 @@
-<div *ngIf="loading">Loading audit logs...</div>
-<div *ngIf="!loading && logs.length === 0">No audit logs found.</div>
-<table *ngIf="!loading && logs.length > 0">
-  <thead>
-    <tr>
-      <th>User</th>
-      <th>Action</th>
-      <th>Module</th>
-      <th>Details</th>
-      <th>Date</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr *ngFor="let log of logs">
-      <td>{{ log.userId }}</td>
-      <td>{{ log.action }}</td>
-      <td>{{ log.module }}</td>
-      <td><pre>{{ log.details | json }}</pre></td>
-      <td>{{ log.createdAt | date:'short' }}</td>
-    </tr>
-  </tbody>
-</table>
+<!-- Page Header -->
+<div class="flex items-center justify-between mb-6">
+  <div>
+    <h2 class="text-2xl font-bold" [class]="darkMode ? 'text-white' : 'text-gray-800'">Audit Logs</h2>
+    <p class="text-sm mt-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+      Track all system activity, changes, and access across your branch
+    </p>
+  </div>
+  <button (click)="openRetention()"
+          class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors"
+          [class]="darkMode ? 'bg-slate-700 text-slate-200 hover:bg-slate-600 border border-slate-600' : 'bg-white text-gray-700 hover:bg-gray-50 border border-gray-300'">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+    </svg>
+    Retention Settings
+  </button>
+</div>
+
+<!-- Stats Cards -->
+<div *ngIf="stats" class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+  <div class="rounded-xl p-4 transition-colors"
+       [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+    <p class="text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Total Logs</p>
+    <p class="text-2xl font-bold" [class]="darkMode ? 'text-white' : 'text-gray-800'">{{ stats.total | number }}</p>
+  </div>
+  <div class="rounded-xl p-4 transition-colors"
+       [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+    <p class="text-xs font-medium mb-1" [class]="darkMode ? 'text-emerald-400' : 'text-emerald-600'">Successful</p>
+    <p class="text-2xl font-bold" [class]="darkMode ? 'text-emerald-400' : 'text-emerald-600'">{{ stats.totalSuccess | number }}</p>
+  </div>
+  <div class="rounded-xl p-4 transition-colors"
+       [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+    <p class="text-xs font-medium mb-1" [class]="darkMode ? 'text-red-400' : 'text-red-600'">Failed</p>
+    <p class="text-2xl font-bold" [class]="darkMode ? 'text-red-400' : 'text-red-600'">{{ stats.totalFailure | number }}</p>
+  </div>
+  <div class="rounded-xl p-4 transition-colors"
+       [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+    <p class="text-xs font-medium mb-1" [class]="darkMode ? 'text-blue-400' : 'text-blue-600'">Last 24h</p>
+    <p class="text-2xl font-bold" [class]="darkMode ? 'text-blue-400' : 'text-blue-600'">{{ stats.last24h | number }}</p>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="rounded-xl p-4 mb-4 transition-colors"
+     [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+  <div class="flex flex-wrap items-end gap-3">
+    <!-- Search -->
+    <div class="flex-1 min-w-[180px]">
+      <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Search</label>
+      <input type="text" [(ngModel)]="searchText" placeholder="Search logs..."
+             (keyup.enter)="applyFilters()"
+             class="w-full px-3 py-1.5 rounded-lg border text-sm outline-none transition-colors"
+             [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-500 focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'">
+    </div>
+    <!-- Category -->
+    <div class="min-w-[140px]">
+      <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Category</label>
+      <select [(ngModel)]="filterCategory" (change)="applyFilters()"
+              class="w-full px-3 py-1.5 rounded-lg border text-sm outline-none transition-colors"
+              [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'">
+        <option value="">All Categories</option>
+        <option *ngFor="let c of categories" [value]="c">{{ getCategoryLabel(c) }}</option>
+      </select>
+    </div>
+    <!-- Status -->
+    <div class="min-w-[120px]">
+      <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Status</label>
+      <select [(ngModel)]="filterStatus" (change)="applyFilters()"
+              class="w-full px-3 py-1.5 rounded-lg border text-sm outline-none transition-colors"
+              [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'">
+        <option value="">All</option>
+        <option value="success">Success</option>
+        <option value="failure">Failure</option>
+      </select>
+    </div>
+    <!-- Action -->
+    <div class="min-w-[110px]">
+      <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Method</label>
+      <select [(ngModel)]="filterAction" (change)="applyFilters()"
+              class="w-full px-3 py-1.5 rounded-lg border text-sm outline-none transition-colors"
+              [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'">
+        <option value="">All</option>
+        <option *ngFor="let a of actions" [value]="a">{{ a }}</option>
+      </select>
+    </div>
+    <!-- Date Range -->
+    <div class="min-w-[130px]">
+      <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">From</label>
+      <input type="date" [(ngModel)]="startDate" (change)="applyFilters()"
+             class="w-full px-3 py-1.5 rounded-lg border text-sm outline-none transition-colors"
+             [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'">
+    </div>
+    <div class="min-w-[130px]">
+      <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">To</label>
+      <input type="date" [(ngModel)]="endDate" (change)="applyFilters()"
+             class="w-full px-3 py-1.5 rounded-lg border text-sm outline-none transition-colors"
+             [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'">
+    </div>
+    <!-- Buttons -->
+    <div class="flex gap-2">
+      <button (click)="applyFilters()"
+              class="px-3 py-1.5 text-sm font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors">
+        Search
+      </button>
+      <button (click)="clearFilters()"
+              class="px-3 py-1.5 text-sm font-medium rounded-lg transition-colors"
+              [class]="darkMode ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'">
+        Clear
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Loading -->
+<div *ngIf="loading" class="space-y-3">
+  <div *ngFor="let i of [1,2,3,4,5]" class="rounded-xl p-4 animate-pulse"
+       [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200'">
+    <div class="flex items-center gap-4">
+      <div class="w-16 h-5 rounded" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-200'"></div>
+      <div class="w-20 h-5 rounded" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-200'"></div>
+      <div class="flex-1 h-5 rounded" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-200'"></div>
+      <div class="w-24 h-5 rounded" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-200'"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Logs Table -->
+<div *ngIf="!loading" class="rounded-xl overflow-hidden transition-colors"
+     [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+
+  <!-- Empty State -->
+  <div *ngIf="logs.length === 0" class="py-16 text-center">
+    <div class="w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center"
+         [class]="darkMode ? 'bg-slate-700' : 'bg-gray-100'">
+      <svg class="w-8 h-8" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+      </svg>
+    </div>
+    <p class="text-sm font-medium" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">No audit logs found</p>
+    <p class="text-xs mt-1" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'">Try adjusting your filters or check back later.</p>
+  </div>
+
+  <!-- Table -->
+  <div *ngIf="logs.length > 0" class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr [class]="darkMode ? 'bg-slate-700/50 text-slate-300' : 'bg-gray-50 text-gray-600'">
+          <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Status</th>
+          <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">User</th>
+          <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Action</th>
+          <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Category</th>
+          <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Description</th>
+          <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">IP Address</th>
+          <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Time</th>
+          <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Duration</th>
+          <th class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let log of logs"
+            class="border-t cursor-pointer transition-colors"
+            [class]="darkMode ? 'border-slate-700 hover:bg-slate-700/40' : 'border-gray-100 hover:bg-gray-50'"
+            (click)="openDetail(log)">
+          <!-- Status -->
+          <td class="px-4 py-3">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium" [class]="getStatusColor(log.status)">
+              <span class="w-1.5 h-1.5 rounded-full mr-1.5"
+                    [class]="log.status === 'success' ? 'bg-emerald-500' : 'bg-red-500'"></span>
+              {{ log.status === 'success' ? 'OK' : 'FAIL' }}
+            </span>
+          </td>
+          <!-- User -->
+          <td class="px-4 py-3">
+            <div>
+              <p class="text-sm font-medium truncate max-w-32" [class]="darkMode ? 'text-slate-200' : 'text-gray-800'">
+                {{ log.userName || 'Unknown' }}
+              </p>
+              <p class="text-xs" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'">{{ log.userRole }}</p>
+            </div>
+          </td>
+          <!-- Action Method -->
+          <td class="px-4 py-3">
+            <span class="inline-block px-2 py-0.5 rounded text-xs font-bold" [class]="getActionColor(log.action)">
+              {{ log.action }}
+            </span>
+          </td>
+          <!-- Category -->
+          <td class="px-4 py-3">
+            <span class="text-xs font-medium" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">
+              {{ getCategoryLabel(log.category) }}
+            </span>
+          </td>
+          <!-- Description -->
+          <td class="px-4 py-3">
+            <p class="text-sm truncate max-w-xs" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">
+              {{ log.description || log.module }}
+            </p>
+            <p *ngIf="log.errorMessage" class="text-xs text-red-500 truncate max-w-xs">{{ log.errorMessage }}</p>
+          </td>
+          <!-- IP -->
+          <td class="px-4 py-3">
+            <span class="text-xs font-mono" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+              {{ log.ipAddress || '-' }}
+            </span>
+          </td>
+          <!-- Time -->
+          <td class="px-4 py-3">
+            <span class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'" [title]="log.createdAt">
+              {{ getTimeAgo(log.createdAt) }}
+            </span>
+          </td>
+          <!-- Duration -->
+          <td class="px-4 py-3">
+            <span class="text-xs font-mono" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+              {{ log.duration }}ms
+            </span>
+          </td>
+          <!-- View -->
+          <td class="px-4 py-3 text-center">
+            <svg class="w-4 h-4 inline-block" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+            </svg>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div *ngIf="logs.length > 0" class="flex items-center justify-between px-4 py-3 border-t"
+       [class]="darkMode ? 'border-slate-700' : 'border-gray-100'">
+    <p class="text-xs" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+      Showing {{ (page - 1) * limit + 1 }}–{{ page * limit > total ? total : page * limit }} of {{ total | number }} logs
+    </p>
+    <div class="flex items-center gap-1">
+      <button (click)="goToPage(page - 1)" [disabled]="page <= 1"
+              class="px-2.5 py-1 text-xs rounded-lg transition-colors disabled:opacity-40"
+              [class]="darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100'">
+        Prev
+      </button>
+      <button *ngFor="let p of getVisiblePages()" (click)="goToPage(p)"
+              class="px-2.5 py-1 text-xs rounded-lg transition-colors"
+              [class]="p === page
+                ? 'bg-blue-600 text-white'
+                : (darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100')">
+        {{ p }}
+      </button>
+      <button (click)="goToPage(page + 1)" [disabled]="page >= totalPages"
+              class="px-2.5 py-1 text-xs rounded-lg transition-colors disabled:opacity-40"
+              [class]="darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100'">
+        Next
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- LOG DETAIL MODAL                            -->
+<!-- ═══════════════════════════════════════════ -->
+<div *ngIf="selectedLog" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" (click)="closeDetail()">
+  <div class="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl shadow-2xl"
+       [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white'"
+       (click)="$event.stopPropagation()">
+    <!-- Modal Header -->
+    <div class="flex items-center justify-between p-5 border-b"
+         [class]="darkMode ? 'border-slate-700' : 'border-gray-200'">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium" [class]="getStatusColor(selectedLog.status)">
+          {{ selectedLog.status === 'success' ? 'Success' : 'Failed' }}
+        </span>
+        <span class="inline-block px-2 py-0.5 rounded text-xs font-bold" [class]="getActionColor(selectedLog.action)">
+          {{ selectedLog.action }}
+        </span>
+        <span class="text-sm font-medium" [class]="darkMode ? 'text-white' : 'text-gray-800'">
+          {{ getCategoryLabel(selectedLog.category) }}
+        </span>
+      </div>
+      <button (click)="closeDetail()" class="p-1.5 rounded-lg transition-colors"
+              [class]="darkMode ? 'hover:bg-slate-700 text-slate-400' : 'hover:bg-gray-100 text-gray-500'">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="p-5 space-y-4">
+      <!-- Description -->
+      <div>
+        <p class="text-base font-medium" [class]="darkMode ? 'text-white' : 'text-gray-800'">
+          {{ selectedLog.description || selectedLog.module }}
+        </p>
+        <p *ngIf="selectedLog.errorMessage" class="text-sm text-red-500 mt-1">{{ selectedLog.errorMessage }}</p>
+      </div>
+
+      <!-- Metadata Grid -->
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <div class="rounded-lg p-3" [class]="darkMode ? 'bg-slate-700/50' : 'bg-gray-50'">
+          <p class="text-xs font-medium mb-0.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">User</p>
+          <p class="font-medium" [class]="darkMode ? 'text-slate-200' : 'text-gray-800'">{{ selectedLog.userName || 'Unknown' }}</p>
+          <p class="text-xs" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'">{{ selectedLog.userRole }} &middot; {{ selectedLog.userId }}</p>
+        </div>
+        <div class="rounded-lg p-3" [class]="darkMode ? 'bg-slate-700/50' : 'bg-gray-50'">
+          <p class="text-xs font-medium mb-0.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Timestamp</p>
+          <p class="font-medium" [class]="darkMode ? 'text-slate-200' : 'text-gray-800'">{{ selectedLog.createdAt | date:'medium' }}</p>
+          <p class="text-xs" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'">{{ getTimeAgo(selectedLog.createdAt) }}</p>
+        </div>
+        <div class="rounded-lg p-3" [class]="darkMode ? 'bg-slate-700/50' : 'bg-gray-50'">
+          <p class="text-xs font-medium mb-0.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">IP Address</p>
+          <p class="font-mono font-medium" [class]="darkMode ? 'text-slate-200' : 'text-gray-800'">{{ selectedLog.ipAddress || '-' }}</p>
+        </div>
+        <div class="rounded-lg p-3" [class]="darkMode ? 'bg-slate-700/50' : 'bg-gray-50'">
+          <p class="text-xs font-medium mb-0.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Duration</p>
+          <p class="font-mono font-medium" [class]="darkMode ? 'text-slate-200' : 'text-gray-800'">{{ selectedLog.duration }}ms</p>
+          <p class="text-xs" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'">HTTP {{ selectedLog.statusCode }}</p>
+        </div>
+      </div>
+
+      <!-- Resource -->
+      <div *ngIf="selectedLog.resourceType" class="rounded-lg p-3" [class]="darkMode ? 'bg-slate-700/50' : 'bg-gray-50'">
+        <p class="text-xs font-medium mb-0.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Resource</p>
+        <p class="text-sm font-medium" [class]="darkMode ? 'text-slate-200' : 'text-gray-800'">
+          {{ selectedLog.resourceType }} <span *ngIf="selectedLog.resourceId" class="font-mono text-xs">({{ selectedLog.resourceId }})</span>
+        </p>
+      </div>
+
+      <!-- Module Path -->
+      <div class="rounded-lg p-3" [class]="darkMode ? 'bg-slate-700/50' : 'bg-gray-50'">
+        <p class="text-xs font-medium mb-0.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Route</p>
+        <p class="text-sm font-mono break-all" [class]="darkMode ? 'text-slate-200' : 'text-gray-800'">{{ selectedLog.module }}</p>
+      </div>
+
+      <!-- User Agent -->
+      <div *ngIf="selectedLog.userAgent" class="rounded-lg p-3" [class]="darkMode ? 'bg-slate-700/50' : 'bg-gray-50'">
+        <p class="text-xs font-medium mb-0.5" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">User Agent</p>
+        <p class="text-xs font-mono break-all" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ selectedLog.userAgent }}</p>
+      </div>
+
+      <!-- Details JSON -->
+      <div *ngIf="selectedLog.details && (selectedLog.details | json) !== '{}'" class="rounded-lg p-3" [class]="darkMode ? 'bg-slate-700/50' : 'bg-gray-50'">
+        <p class="text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Request Details</p>
+        <pre class="text-xs font-mono overflow-x-auto max-h-48 whitespace-pre-wrap"
+             [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ selectedLog.details | json }}</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- RETENTION SETTINGS MODAL                    -->
+<!-- ═══════════════════════════════════════════ -->
+<div *ngIf="showRetentionModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" (click)="closeRetention()">
+  <div class="w-full max-w-md rounded-xl shadow-2xl"
+       [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white'"
+       (click)="$event.stopPropagation()">
+    <div class="flex items-center justify-between p-5 border-b"
+         [class]="darkMode ? 'border-slate-700' : 'border-gray-200'">
+      <div class="flex items-center gap-2">
+        <svg class="w-5 h-5" [class]="darkMode ? 'text-amber-400' : 'text-amber-600'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <h3 class="text-base font-semibold" [class]="darkMode ? 'text-white' : 'text-gray-800'">Log Retention</h3>
+      </div>
+      <button (click)="closeRetention()" class="p-1.5 rounded-lg transition-colors"
+              [class]="darkMode ? 'hover:bg-slate-700 text-slate-400' : 'hover:bg-gray-100 text-gray-500'">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div class="p-5 space-y-4">
+      <p class="text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">
+        Clean up audit logs older than the specified number of days. This action cannot be undone.
+      </p>
+      <div>
+        <label class="block text-sm font-medium mb-1" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Retain logs for (days)</label>
+        <select [(ngModel)]="retentionDays"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+          <option [ngValue]="7">7 days</option>
+          <option [ngValue]="14">14 days</option>
+          <option [ngValue]="30">30 days</option>
+          <option [ngValue]="60">60 days</option>
+          <option [ngValue]="90">90 days</option>
+          <option [ngValue]="180">180 days</option>
+          <option [ngValue]="365">1 year</option>
+        </select>
+      </div>
+
+      <div *ngIf="cleanupResult" class="p-3 rounded-lg text-sm"
+           [class]="darkMode ? 'bg-emerald-900/30 text-emerald-300' : 'bg-emerald-50 text-emerald-700'">
+        Cleaned up <strong>{{ cleanupResult.deleted }}</strong> logs older than {{ retentionDays }} days.
+      </div>
+
+      <div class="flex justify-end gap-3 pt-2">
+        <button (click)="closeRetention()"
+                class="px-4 py-2 text-sm font-medium rounded-lg transition-colors"
+                [class]="darkMode ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'">
+          Cancel
+        </button>
+        <button (click)="runCleanup()" [disabled]="cleaningUp"
+                class="px-4 py-2 text-sm font-medium rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors disabled:opacity-50">
+          <span *ngIf="cleaningUp">Cleaning...</span>
+          <span *ngIf="!cleaningUp">Clean Up Logs</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

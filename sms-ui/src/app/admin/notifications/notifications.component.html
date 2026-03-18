@@ -1,9 +1,179 @@
-<div *ngIf="loading">Loading notifications...</div>
-<div *ngIf="!loading && notifications.length === 0">No notifications found.</div>
-<ul *ngIf="!loading && notifications.length > 0">
-  <li *ngFor="let n of notifications">
-    <span [ngClass]="{ 'font-bold': !n.read }">{{ n.message }}</span>
-    <button *ngIf="!n.read" (click)="markAsRead(n._id)">Mark as read</button>
-    <span>{{ n.createdAt | date:'short' }}</span>
-  </li>
-</ul>
+<!-- Page Header -->
+<div class="flex items-center justify-between mb-6">
+  <div>
+    <h2 class="text-2xl font-bold" [class]="darkMode ? 'text-white' : 'text-gray-800'">Notifications</h2>
+    <p class="text-sm mt-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">
+      Stay updated with system alerts, academic updates, and more
+    </p>
+  </div>
+  <div class="flex items-center gap-2" *ngIf="notifications.length > 0">
+    <button *ngIf="unreadCount > 0" (click)="markAllAsRead()"
+            class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
+            [class]="darkMode ? 'text-blue-400 hover:bg-blue-900/30' : 'text-blue-600 hover:bg-blue-50'">
+      Mark all as read
+    </button>
+    <button (click)="deleteAllRead()"
+            class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
+            [class]="darkMode ? 'text-red-400 hover:bg-red-900/30' : 'text-red-500 hover:bg-red-50'">
+      Clear read
+    </button>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="flex flex-wrap items-center gap-3 mb-5">
+  <!-- Read Status Tabs -->
+  <div class="flex gap-1 p-1 rounded-lg"
+       [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-gray-100'">
+    <button (click)="setFilter('all')"
+            class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors"
+            [class]="activeFilter === 'all'
+              ? (darkMode ? 'bg-slate-700 text-white' : 'bg-white text-gray-900 shadow-sm')
+              : (darkMode ? 'text-slate-400' : 'text-gray-500')">
+      All
+    </button>
+    <button (click)="setFilter('unread')"
+            class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors flex items-center gap-1.5"
+            [class]="activeFilter === 'unread'
+              ? (darkMode ? 'bg-slate-700 text-white' : 'bg-white text-gray-900 shadow-sm')
+              : (darkMode ? 'text-slate-400' : 'text-gray-500')">
+      Unread
+      <span *ngIf="unreadCount > 0" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white">
+        {{ unreadCount }}
+      </span>
+    </button>
+    <button (click)="setFilter('read')"
+            class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors"
+            [class]="activeFilter === 'read'
+              ? (darkMode ? 'bg-slate-700 text-white' : 'bg-white text-gray-900 shadow-sm')
+              : (darkMode ? 'text-slate-400' : 'text-gray-500')">
+      Read
+    </button>
+  </div>
+
+  <!-- Category Filter -->
+  <select [(ngModel)]="activeCategory" (ngModelChange)="setCategory($event)"
+          class="px-3 py-1.5 text-xs font-medium rounded-lg border outline-none"
+          [class]="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-white border-gray-200 text-gray-600'">
+    <option *ngFor="let c of categories" [value]="c.value">{{ c.label }}</option>
+  </select>
+
+  <!-- Total count -->
+  <span class="text-xs ml-auto" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'">
+    {{ total }} notification{{ total !== 1 ? 's' : '' }}
+  </span>
+</div>
+
+<!-- Loading Skeleton -->
+<div *ngIf="loading" class="space-y-3">
+  <div *ngFor="let _ of [1,2,3,4,5]" class="rounded-xl p-4 animate-pulse flex items-start gap-3"
+       [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+    <div class="w-10 h-10 rounded-full shrink-0" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-200'"></div>
+    <div class="flex-1">
+      <div class="h-4 w-48 rounded mb-2" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-200'"></div>
+      <div class="h-3 w-72 rounded" [class]="darkMode ? 'bg-slate-700' : 'bg-gray-200'"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Empty State -->
+<div *ngIf="!loading && notifications.length === 0"
+     class="rounded-xl py-16 text-center transition-colors"
+     [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+  <div class="w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center"
+       [class]="darkMode ? 'bg-slate-700' : 'bg-gray-100'">
+    <svg class="w-8 h-8" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+    </svg>
+  </div>
+  <p class="text-sm font-medium" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">No notifications</p>
+  <p class="text-xs mt-1" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'">
+    {{ activeFilter === 'unread' ? "You're all caught up!" : "Notifications will appear here as they come in." }}
+  </p>
+</div>
+
+<!-- Notification List -->
+<div *ngIf="!loading && notifications.length > 0" class="space-y-2">
+  <div *ngFor="let n of notifications" (click)="markAsRead(n)"
+       class="rounded-xl px-4 py-3.5 flex items-start gap-3 cursor-pointer transition-colors"
+       [class]="n.read
+         ? (darkMode ? 'bg-slate-800/50 border border-slate-700/50 hover:bg-slate-800' : 'bg-white/50 border border-gray-100 hover:bg-white')
+         : (darkMode ? 'bg-slate-800 border border-slate-700 hover:bg-slate-750' : 'bg-white border border-gray-200 shadow-sm hover:bg-gray-50')">
+
+    <!-- Type indicator dot + category icon -->
+    <div class="relative shrink-0">
+      <div class="w-10 h-10 rounded-full flex items-center justify-center"
+           [class]="darkMode
+             ? (n.type === 'success' ? 'bg-green-900/40 text-green-400' : n.type === 'warning' ? 'bg-amber-900/40 text-amber-400' : n.type === 'error' ? 'bg-red-900/40 text-red-400' : 'bg-blue-900/40 text-blue-400')
+             : (n.type === 'success' ? 'bg-green-100 text-green-600' : n.type === 'warning' ? 'bg-amber-100 text-amber-600' : n.type === 'error' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600')">
+        <!-- Category icons -->
+        <svg *ngIf="n.category === 'system'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <svg *ngIf="n.category === 'payment'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+        <svg *ngIf="n.category === 'academic' || n.category === 'exam'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <svg *ngIf="n.category === 'attendance'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <svg *ngIf="n.category === 'discipline'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+        <svg *ngIf="n.category === 'leave'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <svg *ngIf="n.category === 'staff'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        <svg *ngIf="n.category === 'event'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <svg *ngIf="n.category === 'approval'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>
+      </div>
+      <!-- Unread dot -->
+      <div *ngIf="!n.read" class="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-blue-500 border-2"
+           [class]="darkMode ? 'border-slate-800' : 'border-white'"></div>
+    </div>
+
+    <!-- Content -->
+    <div class="flex-1 min-w-0">
+      <div class="flex items-center gap-2 mb-0.5">
+        <p class="text-sm truncate" [class]="n.read ? (darkMode ? 'text-slate-400 font-normal' : 'text-gray-500 font-normal') : (darkMode ? 'text-white font-semibold' : 'text-gray-800 font-semibold')">
+          {{ n.title }}
+        </p>
+        <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0 capitalize"
+              [class]="darkMode ? 'bg-slate-700 text-slate-400' : 'bg-gray-100 text-gray-500'">
+          {{ n.category }}
+        </span>
+      </div>
+      <p class="text-xs truncate" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'">
+        {{ n.message }}
+      </p>
+    </div>
+
+    <!-- Time + Actions -->
+    <div class="flex items-center gap-2 shrink-0">
+      <span class="text-xs whitespace-nowrap" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'">
+        {{ getTimeAgo(n.createdAt) }}
+      </span>
+      <button (click)="$event.stopPropagation(); deleteNotification(n._id)"
+              class="p-1 rounded-md transition-colors opacity-0 group-hover:opacity-100"
+              [class]="darkMode ? 'hover:bg-slate-700 text-slate-500 hover:text-red-400' : 'hover:bg-gray-100 text-gray-400 hover:text-red-500'"
+              style="opacity: 1;">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Pagination -->
+<div *ngIf="!loading && total > limit" class="flex items-center justify-between mt-4">
+  <p class="text-xs" [class]="darkMode ? 'text-slate-500' : 'text-gray-400'">
+    Page {{ page }} of {{ (total / limit | number:'1.0-0') }}
+  </p>
+  <div class="flex gap-2">
+    <button (click)="prevPage()" [disabled]="page <= 1"
+            class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
+            [class]="page <= 1
+              ? (darkMode ? 'text-slate-600 cursor-not-allowed' : 'text-gray-300 cursor-not-allowed')
+              : (darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100')">
+      Previous
+    </button>
+    <button (click)="nextPage()" [disabled]="page * limit >= total"
+            class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
+            [class]="page * limit >= total
+              ? (darkMode ? 'text-slate-600 cursor-not-allowed' : 'text-gray-300 cursor-not-allowed')
+              : (darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100')">
+      Next
+    </button>
+  </div>
+</div>

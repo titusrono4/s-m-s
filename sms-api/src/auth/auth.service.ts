@@ -11,6 +11,7 @@ import * as bcrypt from 'bcryptjs';
 import { JwtService } from '@nestjs/jwt';
 import { User, UserDocument } from './entities/user.schema';
 import { UserSession, UserSessionDocument } from './entities/user-session.schema';
+import { UserSessionService } from '../user-session/user-session.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
@@ -26,6 +27,7 @@ export class AuthService {
     @InjectModel(UserSession.name) private sessionModel: Model<UserSessionDocument>,
     private jwtService: JwtService,
     private configService: ConfigService,
+    private userSessionService: UserSessionService,
   ) {}
 
   // ─── REGISTER ────────────────────────────────────────────────
@@ -136,13 +138,7 @@ export class AuthService {
     const access_token = this.jwtService.sign(payload);
 
     // Create session record
-    await this.sessionModel.create({
-      userId: user._id,
-      organizationId: user.organizationId,
-      branchId: user.branchId,
-      loginAt: new Date(),
-      ipAddress,
-    } as any);
+    await this.userSessionService.startSession(user._id, ipAddress);
 
     return {
       access_token,
@@ -162,13 +158,13 @@ export class AuthService {
   // ─── LOGOUT ──────────────────────────────────────────────────
 
   async logout(userId: string) {
+    // Find the latest open session for the user
     const session = await this.sessionModel
       .findOne({ userId: new Types.ObjectId(userId), logoutAt: null } as any)
       .sort({ loginAt: -1 });
 
     if (session) {
-      session.logoutAt = new Date();
-      await session.save();
+      await this.userSessionService.endSession(session._id);
     }
 
     return { message: 'Logged out successfully' };
