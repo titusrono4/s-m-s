@@ -60,6 +60,34 @@ export enum SchoolPermission {
   VIEW_REPORTS = 'VIEW_REPORTS',
   EXPORT_REPORTS = 'EXPORT_REPORTS',
   SYSTEM_SETTINGS = 'SYSTEM_SETTINGS',
+  // Attendance Management
+  VIEW_ATTENDANCE = 'VIEW_ATTENDANCE',
+  TAKE_ATTENDANCE = 'TAKE_ATTENDANCE',
+  EDIT_ATTENDANCE = 'EDIT_ATTENDANCE',
+  DELETE_ATTENDANCE = 'DELETE_ATTENDANCE',
+  // Exam Management
+  VIEW_EXAMS = 'VIEW_EXAMS',
+  CREATE_EXAM = 'CREATE_EXAM',
+  EDIT_EXAM = 'EDIT_EXAM',
+  DELETE_EXAM = 'DELETE_EXAM',
+  MANAGE_EXAM_STATUS = 'MANAGE_EXAM_STATUS',
+  // Events & Calendar
+  VIEW_EVENTS = 'VIEW_EVENTS',
+  CREATE_EVENT = 'CREATE_EVENT',
+  EDIT_EVENT = 'EDIT_EVENT',
+  DELETE_EVENT = 'DELETE_EVENT',
+  MANAGE_ACADEMIC_YEARS = 'MANAGE_ACADEMIC_YEARS',
+  // Discipline Management
+  VIEW_DISCIPLINE = 'VIEW_DISCIPLINE',
+  CREATE_DISCIPLINE = 'CREATE_DISCIPLINE',
+  EDIT_DISCIPLINE = 'EDIT_DISCIPLINE',
+  DELETE_DISCIPLINE = 'DELETE_DISCIPLINE',
+  // Leave Management
+  VIEW_LEAVE = 'VIEW_LEAVE',
+  CREATE_LEAVE = 'CREATE_LEAVE',
+  EDIT_LEAVE = 'EDIT_LEAVE',
+  DELETE_LEAVE = 'DELETE_LEAVE',
+  APPROVE_LEAVE = 'APPROVE_LEAVE',
 }
 
 export interface PermissionGroup {
@@ -213,6 +241,59 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       { key: SchoolPermission.VIEW_REPORTS, label: 'View Reports' },
       { key: SchoolPermission.EXPORT_REPORTS, label: 'Export Reports' },
       { key: SchoolPermission.SYSTEM_SETTINGS, label: 'System Settings' },
+    ],
+  },
+  {
+    name: 'Attendance',
+    icon: '✓',
+    permissions: [
+      { key: SchoolPermission.VIEW_ATTENDANCE, label: 'View Attendance' },
+      { key: SchoolPermission.TAKE_ATTENDANCE, label: 'Take Attendance' },
+      { key: SchoolPermission.EDIT_ATTENDANCE, label: 'Edit Attendance' },
+      { key: SchoolPermission.DELETE_ATTENDANCE, label: 'Delete Attendance' },
+    ],
+  },
+  {
+    name: 'Exams',
+    icon: '📝',
+    permissions: [
+      { key: SchoolPermission.VIEW_EXAMS, label: 'View Exams' },
+      { key: SchoolPermission.CREATE_EXAM, label: 'Create Exam' },
+      { key: SchoolPermission.EDIT_EXAM, label: 'Edit Exam' },
+      { key: SchoolPermission.DELETE_EXAM, label: 'Delete Exam' },
+      { key: SchoolPermission.MANAGE_EXAM_STATUS, label: 'Manage Exam Status' },
+    ],
+  },
+  {
+    name: 'Events & Calendar',
+    icon: '📆',
+    permissions: [
+      { key: SchoolPermission.VIEW_EVENTS, label: 'View Events' },
+      { key: SchoolPermission.CREATE_EVENT, label: 'Create Event' },
+      { key: SchoolPermission.EDIT_EVENT, label: 'Edit Event' },
+      { key: SchoolPermission.DELETE_EVENT, label: 'Delete Event' },
+      { key: SchoolPermission.MANAGE_ACADEMIC_YEARS, label: 'Manage Academic Years' },
+    ],
+  },
+  {
+    name: 'Discipline',
+    icon: '⚖️',
+    permissions: [
+      { key: SchoolPermission.VIEW_DISCIPLINE, label: 'View Discipline' },
+      { key: SchoolPermission.CREATE_DISCIPLINE, label: 'Create Incident' },
+      { key: SchoolPermission.EDIT_DISCIPLINE, label: 'Edit Incident' },
+      { key: SchoolPermission.DELETE_DISCIPLINE, label: 'Delete Incident' },
+    ],
+  },
+  {
+    name: 'Leave Management',
+    icon: '🗓️',
+    permissions: [
+      { key: SchoolPermission.VIEW_LEAVE, label: 'View Leave' },
+      { key: SchoolPermission.CREATE_LEAVE, label: 'Apply Leave' },
+      { key: SchoolPermission.EDIT_LEAVE, label: 'Edit Leave' },
+      { key: SchoolPermission.DELETE_LEAVE, label: 'Delete Leave' },
+      { key: SchoolPermission.APPROVE_LEAVE, label: 'Approve/Reject Leave' },
     ],
   },
 ];

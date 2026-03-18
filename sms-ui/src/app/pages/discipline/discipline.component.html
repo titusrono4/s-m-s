@@ -1,0 +1,246 @@
+<div>
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h2 class="text-2xl font-bold" [class]="darkMode ? 'text-white' : 'text-gray-800'">Discipline</h2>
+      <p class="text-sm mt-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Track disciplinary incidents</p>
+    </div>
+    @if (hasPermission(Permission.CREATE_DISCIPLINE)) {
+    <button (click)="openModal()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
+      + Log Incident
+    </button>
+    }
+  </div>
+
+  @if (error) {
+    <div class="mb-4 p-3 rounded-lg bg-red-100 text-red-800 text-sm">{{ error }}</div>
+  }
+  @if (success) {
+    <div class="mb-4 p-3 rounded-lg bg-green-100 text-green-800 text-sm">{{ success }}</div>
+  }
+
+  <!-- Filters -->
+  <div class="rounded-xl p-4 mb-4" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+    <div class="grid grid-cols-5 gap-4">
+      <div>
+        <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Class</label>
+        <select [(ngModel)]="filterClassId"
+          class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+          [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+          <option value="">All Classes</option>
+          @for (cls of classes; track cls._id) {
+            <option [value]="cls._id">{{ cls.name }} {{ cls.section ? '(' + cls.section + ')' : '' }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Type</label>
+        <select [(ngModel)]="filterType"
+          class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+          [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+          <option value="">All Types</option>
+          @for (t of incidentTypes; track t) {
+            <option [value]="t">{{ t }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Severity</label>
+        <select [(ngModel)]="filterSeverity"
+          class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+          [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+          <option value="">All Severities</option>
+          @for (s of severities; track s) {
+            <option [value]="s">{{ s }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Status</label>
+        <select [(ngModel)]="filterResolved"
+          class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+          [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+          <option value="">All</option>
+          <option value="true">Resolved</option>
+          <option value="false">Unresolved</option>
+        </select>
+      </div>
+      <div class="flex items-end">
+        <button (click)="loadIncidents()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700">
+          Search
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="rounded-xl overflow-hidden" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+    @if (loading) {
+      <div class="p-8 text-center" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Loading...</div>
+    } @else if (incidents.length === 0) {
+      <div class="p-8 text-center" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">No incidents found.</div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr [class]="darkMode ? 'bg-slate-700/50 text-slate-300' : 'bg-gray-50 text-gray-600'">
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Date</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Student</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Class</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Type</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Severity</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Action</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Status</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold uppercase">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (inc of incidents; track inc._id) {
+              <tr class="border-t transition-colors" [class]="darkMode ? 'border-slate-700 hover:bg-slate-700/30' : 'border-gray-100 hover:bg-gray-50'">
+                <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ inc.incidentDate | date:'mediumDate' }}</td>
+                <td class="px-4 py-3 text-sm font-medium" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+                  {{ inc.studentId?.firstName }} {{ inc.studentId?.lastName }}
+                </td>
+                <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">
+                  {{ inc.classId?.name }} {{ inc.classId?.section ? '(' + inc.classId.section + ')' : '' }}
+                </td>
+                <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ inc.incidentType }}</td>
+                <td class="px-4 py-3">
+                  <span class="px-2 py-1 text-xs font-medium rounded-full" [class]="getSeverityClass(inc.severity)">{{ inc.severity }}</span>
+                </td>
+                <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ inc.actionTaken }}</td>
+                <td class="px-4 py-3">
+                  @if (inc.resolved) {
+                    <span class="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">Resolved</span>
+                  } @else {
+                    <span class="px-2 py-1 text-xs font-medium rounded-full bg-yellow-100 text-yellow-800">Pending</span>
+                  }
+                </td>
+                <td class="px-4 py-3 text-right">
+                  @if (hasPermission(Permission.EDIT_DISCIPLINE)) {
+                  <button (click)="openModal(inc)" class="text-blue-600 hover:text-blue-800 text-sm mr-2">Edit</button>
+                  }
+                  @if (hasPermission(Permission.DELETE_DISCIPLINE)) {
+                  <button (click)="deleteIncident(inc._id)" class="text-red-600 hover:text-red-800 text-sm">Delete</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <!-- Modal -->
+  @if (showModal) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+      <div class="w-full max-w-lg rounded-xl p-6 max-h-[90vh] overflow-y-auto" [class]="darkMode ? 'bg-slate-800' : 'bg-white'">
+        <h3 class="text-lg font-semibold mb-4" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+          {{ editingId ? 'Edit Incident' : 'Log Incident' }}
+        </h3>
+
+        <div class="space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Class</label>
+              <select [(ngModel)]="form.classId" (ngModelChange)="onClassChange()"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+                <option value="">Select class</option>
+                @for (cls of classes; track cls._id) {
+                  <option [value]="cls._id">{{ cls.name }} {{ cls.section ? '(' + cls.section + ')' : '' }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Student</label>
+              <select [(ngModel)]="form.studentId"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+                <option value="">Select student</option>
+                @for (stu of students; track stu._id) {
+                  <option [value]="stu._id">{{ stu.firstName }} {{ stu.lastName }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Incident Date</label>
+            <input type="date" [(ngModel)]="form.incidentDate"
+              class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+              [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Incident Type</label>
+              <select [(ngModel)]="form.incidentType"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+                @for (t of incidentTypes; track t) {
+                  <option [value]="t">{{ t }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Severity</label>
+              <select [(ngModel)]="form.severity"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+                @for (s of severities; track s) {
+                  <option [value]="s">{{ s }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Description</label>
+            <textarea [(ngModel)]="form.description" rows="3"
+              class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+              [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'"></textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Action Taken</label>
+              <select [(ngModel)]="form.actionTaken"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+                @for (a of actions; track a) {
+                  <option [value]="a">{{ a }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Action Details</label>
+              <input [(ngModel)]="form.actionDetails"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+            </div>
+          </div>
+
+          <div class="flex gap-6">
+            <label class="flex items-center gap-2">
+              <input type="checkbox" [(ngModel)]="form.parentNotified" class="w-4 h-4" />
+              <span class="text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Parent Notified</span>
+            </label>
+            <label class="flex items-center gap-2">
+              <input type="checkbox" [(ngModel)]="form.resolved" class="w-4 h-4" />
+              <span class="text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-700'">Resolved</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-3 mt-6">
+          <button (click)="closeModal()" class="px-4 py-2 text-sm font-medium rounded-lg"
+            [class]="darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100'">Cancel</button>
+          <button (click)="save()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700">
+            {{ editingId ? 'Update' : 'Save' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

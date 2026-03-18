@@ -20,6 +20,11 @@ import { PaymentsComponent } from './pages/payments/payments.component';
 import { ApprovalsComponent } from './pages/approvals/approvals.component';
 import { OrganizationsComponent } from './pages/organizations/organizations.component';
 import { BranchesComponent } from './pages/branches/branches.component';
+import { AttendanceComponent } from './pages/attendance/attendance.component';
+import { ExamsComponent } from './pages/exams/exams.component';
+import { EventsComponent } from './pages/events/events.component';
+import { DisciplineComponent } from './pages/discipline/discipline.component';
+import { LeaveComponent } from './pages/leave/leave.component';
 
 export const routes: Routes = [
   // Public routes
@@ -52,6 +57,11 @@ export const routes: Routes = [
       { path: 'organizations', component: OrganizationsComponent },
       { path: 'branches', component: BranchesComponent },
       { path: 'reports', component: ReportsComponent },
+      { path: 'attendance', component: AttendanceComponent },
+      { path: 'exams', component: ExamsComponent },
+      { path: 'events', component: EventsComponent },
+      { path: 'discipline', component: DisciplineComponent },
+      { path: 'leave', component: LeaveComponent },
 
       // Admin system modules
       { path: 'audit-logs', loadComponent: () => import('./admin/audit-logs/audit-logs.component').then(m => m.AuditLogsComponent) },

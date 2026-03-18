@@ -1,0 +1,187 @@
+<div>
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h2 class="text-2xl font-bold" [class]="darkMode ? 'text-white' : 'text-gray-800'">Leave Management</h2>
+      <p class="text-sm mt-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Manage leave applications</p>
+    </div>
+    @if (hasPermission(Permission.CREATE_LEAVE)) {
+    <button (click)="openModal()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
+      + Apply Leave
+    </button>
+    }
+  </div>
+
+  @if (error) {
+    <div class="mb-4 p-3 rounded-lg bg-red-100 text-red-800 text-sm">{{ error }}</div>
+  }
+  @if (success) {
+    <div class="mb-4 p-3 rounded-lg bg-green-100 text-green-800 text-sm">{{ success }}</div>
+  }
+
+  <!-- Filters -->
+  <div class="rounded-xl p-4 mb-4" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+    <div class="grid grid-cols-3 gap-4">
+      <div>
+        <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Applicant Type</label>
+        <select [(ngModel)]="filterType"
+          class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+          [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+          <option value="">All Types</option>
+          <option value="student">Student</option>
+          <option value="staff">Staff</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Status</label>
+        <select [(ngModel)]="filterStatus"
+          class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+          [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+          <option value="">All Statuses</option>
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ s }}</option>
+          }
+        </select>
+      </div>
+      <div class="flex items-end">
+        <button (click)="loadLeaves()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700">
+          Search
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="rounded-xl overflow-hidden" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+    @if (loading) {
+      <div class="p-8 text-center" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Loading...</div>
+    } @else if (leaves.length === 0) {
+      <div class="p-8 text-center" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">No leave applications found.</div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr [class]="darkMode ? 'bg-slate-700/50 text-slate-300' : 'bg-gray-50 text-gray-600'">
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Type</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Applicant</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Leave Type</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Start Date</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">End Date</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Status</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold uppercase">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (leave of leaves; track leave._id) {
+              <tr class="border-t transition-colors" [class]="darkMode ? 'border-slate-700 hover:bg-slate-700/30' : 'border-gray-100 hover:bg-gray-50'">
+                <td class="px-4 py-3">
+                  <span class="px-2 py-1 text-xs font-medium rounded-full"
+                    [class]="leave.applicantType === 'student' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'">
+                    {{ leave.applicantType }}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-sm font-medium" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+                  {{ getApplicantName(leave) }}
+                </td>
+                <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ leave.leaveType }}</td>
+                <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ leave.startDate | date:'mediumDate' }}</td>
+                <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">{{ leave.endDate | date:'mediumDate' }}</td>
+                <td class="px-4 py-3">
+                  <span class="px-2 py-1 text-xs font-medium rounded-full" [class]="getStatusClass(leave.status)">{{ leave.status }}</span>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  @if (leave.status === 'pending' && hasPermission(Permission.APPROVE_LEAVE)) {
+                    <button (click)="processLeave(leave._id, 'approved')" class="text-green-600 hover:text-green-800 text-sm mr-2">Approve</button>
+                    <button (click)="processLeave(leave._id, 'rejected')" class="text-red-600 hover:text-red-800 text-sm mr-2">Reject</button>
+                  }
+                  @if (hasPermission(Permission.EDIT_LEAVE)) {
+                  <button (click)="openModal(leave)" class="text-blue-600 hover:text-blue-800 text-sm mr-2">Edit</button>
+                  }
+                  @if (hasPermission(Permission.DELETE_LEAVE)) {
+                  <button (click)="deleteLeave(leave._id)" class="text-red-600 hover:text-red-800 text-sm">Delete</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <!-- Modal -->
+  @if (showModal) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+      <div class="w-full max-w-lg rounded-xl p-6 max-h-[90vh] overflow-y-auto" [class]="darkMode ? 'bg-slate-800' : 'bg-white'">
+        <h3 class="text-lg font-semibold mb-4" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+          {{ editingId ? 'Edit Leave Application' : 'Apply for Leave' }}
+        </h3>
+
+        <div class="space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Applicant Type</label>
+              <select [(ngModel)]="form.applicantType" (ngModelChange)="onApplicantTypeChange()"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+                <option value="student">Student</option>
+                <option value="staff">Staff</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Applicant</label>
+              <select [(ngModel)]="form.applicantId"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+                <option value="">Select {{ form.applicantType }}</option>
+                @for (app of applicants; track app._id) {
+                  <option [value]="app._id">{{ app.firstName }} {{ app.lastName }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Leave Type</label>
+            <select [(ngModel)]="form.leaveType"
+              class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+              [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+              @for (t of leaveTypes; track t) {
+                <option [value]="t">{{ t }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Start Date</label>
+              <input type="date" [(ngModel)]="form.startDate"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">End Date</label>
+              <input type="date" [(ngModel)]="form.endDate"
+                class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+                [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Reason</label>
+            <textarea [(ngModel)]="form.reason" rows="3"
+              class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+              [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'"></textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-3 mt-6">
+          <button (click)="closeModal()" class="px-4 py-2 text-sm font-medium rounded-lg"
+            [class]="darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100'">Cancel</button>
+          <button (click)="save()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700">
+            {{ editingId ? 'Update' : 'Submit' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

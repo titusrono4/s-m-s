@@ -1,0 +1,241 @@
+<div>
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h2 class="text-2xl font-bold" [class]="darkMode ? 'text-white' : 'text-gray-800'">Attendance</h2>
+      <p class="text-sm mt-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Track daily student attendance</p>
+    </div>
+  </div>
+
+  @if (error) {
+    <div class="mb-4 p-3 rounded-lg bg-red-100 text-red-800 text-sm">{{ error }}</div>
+  }
+  @if (success) {
+    <div class="mb-4 p-3 rounded-lg bg-green-100 text-green-800 text-sm">{{ success }}</div>
+  }
+
+  <!-- Tabs -->
+  <div class="flex gap-2 mb-6">
+    @if (hasPermission(Permission.TAKE_ATTENDANCE)) {
+    <button (click)="activeTab = 'take'" class="px-4 py-2 text-sm font-medium rounded-lg transition-colors"
+      [class]="activeTab === 'take' ? 'bg-blue-600 text-white' : (darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100')">
+      Take Attendance
+    </button>
+    }
+    @if (hasPermission(Permission.VIEW_ATTENDANCE)) {
+    <button (click)="activeTab = 'records'; loadRecords()" class="px-4 py-2 text-sm font-medium rounded-lg transition-colors"
+      [class]="activeTab === 'records' ? 'bg-blue-600 text-white' : (darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100')">
+      Records
+    </button>
+    <button (click)="activeTab = 'stats'" class="px-4 py-2 text-sm font-medium rounded-lg transition-colors"
+      [class]="activeTab === 'stats' ? 'bg-blue-600 text-white' : (darkMode ? 'text-slate-300 hover:bg-slate-700' : 'text-gray-600 hover:bg-gray-100')">
+      Statistics
+    </button>
+    }
+  </div>
+
+  <!-- Take Attendance Tab -->
+  @if (activeTab === 'take') {
+    <div class="rounded-xl p-6" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+      <div class="grid grid-cols-2 gap-4 mb-6">
+        <div>
+          <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Class</label>
+          <select [(ngModel)]="selectedClassId" (ngModelChange)="onClassSelect()"
+            class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+            [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+            <option value="">Select class</option>
+            @for (cls of classes; track cls._id) {
+              <option [value]="cls._id">{{ cls.name }} {{ cls.section ? '(' + cls.section + ')' : '' }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Date</label>
+          <input type="date" [(ngModel)]="selectedDate"
+            class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+            [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+        </div>
+      </div>
+
+      @if (students.length > 0) {
+        <div class="flex gap-2 mb-4">
+          <button (click)="setAllStatus('present')" class="px-3 py-1 text-xs font-medium rounded bg-green-600 text-white hover:bg-green-700">All Present</button>
+          <button (click)="setAllStatus('absent')" class="px-3 py-1 text-xs font-medium rounded bg-red-600 text-white hover:bg-red-700">All Absent</button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead>
+              <tr [class]="darkMode ? 'bg-slate-700/50 text-slate-300' : 'bg-gray-50 text-gray-600'">
+                <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Student</th>
+                <th class="text-center px-4 py-3 text-xs font-semibold uppercase">Present</th>
+                <th class="text-center px-4 py-3 text-xs font-semibold uppercase">Absent</th>
+                <th class="text-center px-4 py-3 text-xs font-semibold uppercase">Late</th>
+                <th class="text-center px-4 py-3 text-xs font-semibold uppercase">Excused</th>
+                <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (student of students; track student._id; let i = $index) {
+                <tr class="border-t" [class]="darkMode ? 'border-slate-700' : 'border-gray-100'">
+                  <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-white' : 'text-gray-900'">
+                    {{ student.firstName }} {{ student.lastName }}
+                    <span class="text-xs ml-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">({{ student.admissionNumber }})</span>
+                  </td>
+                  <td class="text-center px-4 py-3">
+                    <input type="radio" [name]="'status-' + i" value="present" [(ngModel)]="attendanceRecords[i].status" class="w-4 h-4 text-green-600" />
+                  </td>
+                  <td class="text-center px-4 py-3">
+                    <input type="radio" [name]="'status-' + i" value="absent" [(ngModel)]="attendanceRecords[i].status" class="w-4 h-4 text-red-600" />
+                  </td>
+                  <td class="text-center px-4 py-3">
+                    <input type="radio" [name]="'status-' + i" value="late" [(ngModel)]="attendanceRecords[i].status" class="w-4 h-4 text-yellow-600" />
+                  </td>
+                  <td class="text-center px-4 py-3">
+                    <input type="radio" [name]="'status-' + i" value="excused" [(ngModel)]="attendanceRecords[i].status" class="w-4 h-4 text-blue-600" />
+                  </td>
+                  <td class="px-4 py-3">
+                    <input type="text" [(ngModel)]="attendanceRecords[i].remarks" placeholder="Optional"
+                      class="w-full px-2 py-1 rounded border text-sm outline-none"
+                      [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <button (click)="submitAttendance()" [disabled]="loading"
+          class="mt-6 px-6 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50">
+          {{ loading ? 'Saving...' : 'Save Attendance' }}
+        </button>
+      } @else if (selectedClassId && !loading) {
+        <p class="text-center py-8" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">No students found in this class.</p>
+      } @else if (!selectedClassId) {
+        <p class="text-center py-8" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Select a class to take attendance.</p>
+      }
+    </div>
+  }
+
+  <!-- Records Tab -->
+  @if (activeTab === 'records') {
+    <div class="rounded-xl p-4 mb-4" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+      <div class="grid grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Class</label>
+          <select [(ngModel)]="filterClassId"
+            class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+            [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+            <option value="">All Classes</option>
+            @for (cls of classes; track cls._id) {
+              <option [value]="cls._id">{{ cls.name }} {{ cls.section ? '(' + cls.section + ')' : '' }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">From</label>
+          <input type="date" [(ngModel)]="filterDateFrom"
+            class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+            [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">To</label>
+          <input type="date" [(ngModel)]="filterDateTo"
+            class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+            [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'" />
+        </div>
+      </div>
+      <button (click)="loadRecords()" class="mt-4 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700">
+        Search
+      </button>
+    </div>
+
+    <div class="rounded-xl overflow-hidden" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+      @if (loading) {
+        <div class="p-8 text-center" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Loading...</div>
+      } @else if (records.length === 0) {
+        <div class="p-8 text-center" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">No records found.</div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead>
+              <tr [class]="darkMode ? 'bg-slate-700/50 text-slate-300' : 'bg-gray-50 text-gray-600'">
+                <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Date</th>
+                <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Class</th>
+                <th class="text-center px-4 py-3 text-xs font-semibold uppercase">Present</th>
+                <th class="text-center px-4 py-3 text-xs font-semibold uppercase">Absent</th>
+                <th class="text-center px-4 py-3 text-xs font-semibold uppercase">Late</th>
+                <th class="text-center px-4 py-3 text-xs font-semibold uppercase">Excused</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (rec of records; track rec._id) {
+                <tr class="border-t transition-colors" [class]="darkMode ? 'border-slate-700 hover:bg-slate-700/30' : 'border-gray-100 hover:bg-gray-50'">
+                  <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ rec.date | date:'mediumDate' }}</td>
+                  <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ rec.classId?.name }} {{ rec.classId?.section ? '(' + rec.classId.section + ')' : '' }}</td>
+                  <td class="text-center px-4 py-3 text-sm text-green-600 font-medium">{{ countByStatus(rec.records, 'present') }}</td>
+                  <td class="text-center px-4 py-3 text-sm text-red-600 font-medium">{{ countByStatus(rec.records, 'absent') }}</td>
+                  <td class="text-center px-4 py-3 text-sm text-yellow-600 font-medium">{{ countByStatus(rec.records, 'late') }}</td>
+                  <td class="text-center px-4 py-3 text-sm text-blue-600 font-medium">{{ countByStatus(rec.records, 'excused') }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Stats Tab -->
+  @if (activeTab === 'stats') {
+    <div class="rounded-xl p-4 mb-4" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+      <div class="flex gap-4 items-end">
+        <div class="flex-1">
+          <label class="block text-xs font-medium mb-1" [class]="darkMode ? 'text-slate-400' : 'text-gray-500'">Class</label>
+          <select [(ngModel)]="statsClassId"
+            class="w-full px-3 py-2 rounded-lg border text-sm outline-none"
+            [class]="darkMode ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-gray-300 text-gray-900'">
+            <option value="">Select class</option>
+            @for (cls of classes; track cls._id) {
+              <option [value]="cls._id">{{ cls.name }} {{ cls.section ? '(' + cls.section + ')' : '' }}</option>
+            }
+          </select>
+        </div>
+        <button (click)="loadStats()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700">
+          Load Stats
+        </button>
+      </div>
+    </div>
+
+    @if (summary) {
+      <div class="rounded-xl p-4 mb-4" [class]="darkMode ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-gray-200 shadow-sm'">
+        <p class="text-sm mb-4" [class]="darkMode ? 'text-slate-300' : 'text-gray-600'">Total Days Recorded: <strong>{{ summary.totalDays }}</strong></p>
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead>
+              <tr [class]="darkMode ? 'bg-slate-700/50 text-slate-300' : 'bg-gray-50 text-gray-600'">
+                <th class="text-left px-4 py-3 text-xs font-semibold uppercase">Student</th>
+                <th class="text-center px-4 py-3 text-xs font-semibold uppercase">Present</th>
+                <th class="text-center px-4 py-3 text-xs font-semibold uppercase">Absent</th>
+                <th class="text-center px-4 py-3 text-xs font-semibold uppercase">Late</th>
+                <th class="text-center px-4 py-3 text-xs font-semibold uppercase">Excused</th>
+                <th class="text-center px-4 py-3 text-xs font-semibold uppercase">Attendance %</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (s of summary.students; track s.studentId) {
+                <tr class="border-t" [class]="darkMode ? 'border-slate-700' : 'border-gray-100'">
+                  <td class="px-4 py-3 text-sm" [class]="darkMode ? 'text-white' : 'text-gray-900'">{{ s.studentId?.firstName }} {{ s.studentId?.lastName }}</td>
+                  <td class="text-center px-4 py-3 text-sm text-green-600 font-medium">{{ s.present }}</td>
+                  <td class="text-center px-4 py-3 text-sm text-red-600 font-medium">{{ s.absent }}</td>
+                  <td class="text-center px-4 py-3 text-sm text-yellow-600 font-medium">{{ s.late }}</td>
+                  <td class="text-center px-4 py-3 text-sm text-blue-600 font-medium">{{ s.excused }}</td>
+                  <td class="text-center px-4 py-3 text-sm font-bold" [class]="s.percentage >= 75 ? 'text-green-600' : 'text-red-600'">{{ s.percentage }}%</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  }
+</div>

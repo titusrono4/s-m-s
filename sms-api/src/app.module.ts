@@ -15,6 +15,11 @@ import { StaffModule } from './staff/staff.module';
 import { TimetableModule } from './timetable/timetable.module';
 import { PaymentsModule } from './payments/payments.module';
 import { ApprovalsModule } from './approvals/approvals.module';
+import { AttendanceModule } from './attendance/attendance.module';
+import { ExamsModule } from './exams/exams.module';
+import { EventsModule } from './events/events.module';
+import { DisciplineModule } from './discipline/discipline.module';
+import { LeaveModule } from './leave/leave.module';
 
 @Module({
   imports: [
@@ -38,6 +43,11 @@ import { ApprovalsModule } from './approvals/approvals.module';
     TimetableModule,
     PaymentsModule,
     ApprovalsModule,
+    AttendanceModule,
+    ExamsModule,
+    EventsModule,
+    DisciplineModule,
+    LeaveModule,
     // System modules
     require('./audit-log/audit-log.module').AuditLogModule,
     require('./system-settings/system-settings.module').SystemSettingsModule,
